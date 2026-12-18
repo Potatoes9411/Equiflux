@@ -14,6 +14,17 @@ Equiflux updates itself from this repo's releases (you can turn that off in Abou
 automatically after Fluxer updates. Uninstall it from Windows **Settings > Apps > Equiflux for Fluxer**.
 No admin rights needed; everything goes in `%LOCALAPPDATA%\Equiflux`.
 
+## Install (Fluxer desktop app, Linux)
+
+```sh
+curl -fsSL https://github.com/Potatoes9411/Equiflux/releases/latest/download/install-linux.sh | bash
+```
+
+Works with Fluxer's .deb, .rpm and AUR packages and the tarball. It asks for sudo when Fluxer is installed system-wide
+(in `/opt`), keeps Equiflux in `~/.local/share/equiflux` and checks every download against the release's checksums.
+The AppImage and Flatpak versions of Fluxer are read-only, so they can't be modded.
+Uninstall with `bash ~/.local/share/equiflux/install-linux.sh --uninstall`. After a Fluxer update installed with sudo, run the install command again.
+
 ### From source
 
 Quit Fluxer completely (tray icon, Quit), then `npm install` and `npm run install:desktop`.

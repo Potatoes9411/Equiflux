@@ -25,10 +25,12 @@ for (const f of updateFiles) {
     fs.copyFileSync(path.join("dist/desktop", f), path.join(stage, f));
 }
 fs.copyFileSync("installer/install.ps1", path.join(out, "install.ps1"));
+// Linux: install-linux.sh, run with `curl -fsSL .../releases/latest/download/install-linux.sh | bash`
+fs.writeFileSync(path.join(out, "install-linux.sh"), fs.readFileSync("installer/install-linux.sh", "utf8").replace(/\r\n/g, "\n"));
 fs.copyFileSync("installer/install.ps1", path.join(stage, "install.ps1"));
 fs.copyFileSync("LICENSE", path.join(stage, "LICENSE"));
 
-for (const f of [...updateFiles, "install.ps1"])
+for (const f of [...updateFiles, "install.ps1", "install-linux.sh"])
     files[f] = crypto.createHash("sha256").update(fs.readFileSync(path.join(out, f))).digest("hex");
 fs.writeFileSync(path.join(out, "update.json"), JSON.stringify({ version: pkg.version, files }, null, 2));
 

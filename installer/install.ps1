@@ -126,7 +126,7 @@ try {
     $cmd = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$(Join-Path $Home_ 'install.ps1')`" -Repair"
     Set-ItemProperty $RunKey -Name "EquifluxRepair" -Value $cmd
 
-    Say "Done! Starting Fluxer. Press Ctrl+Shift+E in Fluxer to open Equiflux settings." Green
+    Say "Done! Starting Fluxer. In Fluxer, open Settings > Equiflux > Plugins to pick your plugins." Green
     Start-Fluxer
 } catch {
     if ($Repair) { exit 1 }

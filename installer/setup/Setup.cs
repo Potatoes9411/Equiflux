@@ -380,7 +380,7 @@ namespace EquifluxSetup
             if (!uninstall)
                 options.Children.Add(new TextBlock { Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)), FontSize = 12.5, TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 10, 0, 0),
-                    Text = "Fluxer will close for a moment while Equiflux installs. Equiflux keeps itself up to date and puts itself back after Fluxer updates. In Fluxer, press Ctrl+Shift+E for settings." });
+                    Text = "Fluxer will close for a moment while Equiflux installs. Equiflux keeps itself up to date and puts itself back after Fluxer updates. To pick your plugins, open Fluxer's Settings and go to Equiflux > Plugins." });
             Grid.SetRow(options, 3); grid.Children.Add(options);
 
             var bottom = new StackPanel();
@@ -420,7 +420,7 @@ namespace EquifluxSetup
             {
                 await Task.Run(() => { if (uninstall) Engine.Uninstall(progress); else Engine.Install(progress); });
                 done = true;
-                status.Text = uninstall ? "Equiflux is removed." : "Equiflux is installed! In Fluxer, press Ctrl+Shift+E to pick your plugins.";
+                status.Text = uninstall ? "Equiflux is removed." : "Equiflux is installed! In Fluxer, open Settings > Equiflux > Plugins to pick your plugins.";
                 if (launch.IsChecked == true) Engine.StartFluxer();
                 primary.Content = "Finish";
             }
