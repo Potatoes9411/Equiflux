@@ -9,8 +9,10 @@
 
 import { definePluginSettings } from "../api/Settings";
 import definePlugin, { Devs, OptionType } from "../utils/types";
-import { ChannelStore } from "../webpack/common";
-import { findByCodeLazy } from "../webpack/webpack";
+import { ChannelStore, GuildStore } from "../webpack/common";
+import { findByCodeLazy, findByPropsLazy } from "../webpack/webpack";
+
+const EmojiStore: { getEmojiById(id: string): any; } = findByPropsLazy("getGuildEmoji", "getEmojiById");
 
 const getEmojiURL: (opts: { id: string; animated?: boolean; }) => string = findByCodeLazy("isAnimatable", ".webp");
 
@@ -49,22 +51,98 @@ const settings = definePluginSettings({
 
 let observer: MutationObserver | undefined;
 
-/** "https://media.host/emojis/" for this instance, worked out from Fluxer's own emoji URL helper */
-function emojiUrlPrefix() {
-    try {
-        const u = new URL(getEmojiURL({ id: "0" }));
-        return u.origin + u.pathname.replace(/0\.\w+$/, "");
-    } catch { return null; }
+const EMOJI_PATH = /\/emojis\/(\d+)\.(?:webp|png|gif|jpe?g|avif)$/i;
+const SUPPRESS = '[data-flx*="suppress-embeds"]';
+
+function emojiIdFromSrc(src: string) {
+    let d = src;
+    try { d = decodeURIComponent(src); } catch { }
+    return d.match(/\/emojis\/(\d+)\.(?:webp|png|gif|jpe?g|avif)/i)?.[1] ?? null;
 }
 
-/** Turns links to emoji images into inline emoji, like a real custom emoji */
+/** Hide a preview box (the wrapper with Fluxer's "remove embed" button) if everything in it is one of our emoji */
+function hidePreviews(m: Element, isOurs: (img: HTMLImageElement) => boolean) {
+    const boxes: HTMLElement[] = [];
+    for (const img of m.querySelectorAll<HTMLImageElement>("img:not(.equiflux-fake-emoji)")) {
+        if (!isOurs(img)) continue;
+        let box: HTMLElement | null = img.parentElement;
+        while (box && box !== m && !box.querySelector(SUPPRESS)) box = box.parentElement;
+        if (!box || box === m) box = img.closest<HTMLElement>('[data-flx^="channel.embeds"]');
+        if (box && box !== m && !box.classList.contains("equiflux-hidden-embed") && [...box.querySelectorAll("img")].every(i => isOurs(i as HTMLImageElement))) {
+            box.classList.add("equiflux-hidden-embed");
+            boxes.push(box);
+        }
+    }
+    return boxes;
+}
+
+/** A message that is only an emoji link: Fluxer hides the link and shows just the preview. Show the emoji in its place. */
+function previewsToEmoji(m: Element) {
+    if (m.querySelector("a[data-equiflux-emoji]")) return;
+    const ids: string[] = [];
+    for (const img of m.querySelectorAll<HTMLImageElement>('[data-flx^="channel.embeds"] img:not(.equiflux-fake-emoji)')) {
+        const id = emojiIdFromSrc(img.currentSrc || img.src);
+        if (id && !ids.includes(id)) ids.push(id);
+    }
+    if (!ids.length) return;
+    const boxes = hidePreviews(m, img => !!emojiIdFromSrc(img.currentSrc || img.src));
+    if (!boxes.length) return;
+    const row = document.createElement("div");
+    row.className = "equiflux-fake-emoji-row";
+    for (const id of ids) {
+        const known = EmojiStore.getEmojiById?.(id);
+        const img = document.createElement("img");
+        img.src = getEmojiURL({ id, animated: !!known?.animated });
+        img.className = "equiflux-fake-emoji equiflux-fake-emoji-jumbo";
+        img.alt = img.title = `:${known?.name ?? "emoji"}:`;
+        img.dataset.equifluxEmoji = id;
+        row.append(img);
+    }
+    boxes[0].before(row);
+}
+
+/** Card like Fluxer's real emoji card: name, and which community it's from when you're in it */
+let card: HTMLElement | null = null;
+function closeCard() { card?.remove(); card = null; }
+function openCard(target: HTMLElement, id: string) {
+    closeCard();
+    const known = EmojiStore.getEmojiById?.(id);
+    const guild = known?.guildId ? GuildStore.getGuild(known.guildId) : null;
+    const name = known?.name ?? target.querySelector("img")?.alt?.replace(/:/g, "") ?? (target as HTMLImageElement).alt?.replace(/:/g, "") ?? "emoji";
+    card = document.createElement("div");
+    card.className = "equiflux-emoji-card";
+    const top = document.createElement("div"); top.className = "equiflux-emoji-card-top";
+    const big = document.createElement("img"); big.src = getEmojiURL({ id, animated: !!known?.animated });
+    const info = document.createElement("div");
+    const title = document.createElement("strong"); title.textContent = `:${name}:`;
+    const desc = document.createElement("div");
+    desc.textContent = guild ? "A custom emoji, sent with FakePlutonium." : "A custom emoji from a community you're not in, sent with FakePlutonium.";
+    info.append(title, desc); top.append(big, info); card.append(top);
+    if (guild) {
+        const from = document.createElement("div"); from.className = "equiflux-emoji-card-from";
+        const label = document.createElement("div"); label.textContent = "This emoji is from";
+        const gname = document.createElement("strong"); gname.textContent = guild.name;
+        from.append(label, gname); card.append(from);
+    }
+    document.body.append(card);
+    const r = target.getBoundingClientRect(), c = card.getBoundingClientRect();
+    card.style.left = `${Math.max(8, Math.min(innerWidth - c.width - 8, r.left))}px`;
+    card.style.top = `${r.top - c.height - 8 > 8 ? r.top - c.height - 8 : r.bottom + 8}px`;
+}
+function onClick(e: MouseEvent) {
+    const t = (e.target as HTMLElement)?.closest?.<HTMLElement>("[data-equiflux-emoji]");
+    if (t) {
+        e.preventDefault(); e.stopPropagation();
+        openCard(t, t.dataset.equifluxEmoji!);
+    } else if (card && !card.contains(e.target as Node)) closeCard();
+}
+
+/** Turns links to emoji images into inline emoji, like a real custom emoji, and hides their image previews */
 function renderFakeEmojis(root: ParentNode) {
-    const prefix = emojiUrlPrefix();
-    if (!prefix) return;
-    for (const a of root.querySelectorAll<HTMLAnchorElement>(`a[href^="${CSS.escape(prefix).replace(/\\/g, "")}"]:not([data-equiflux-emoji])`)) {
+    for (const a of root.querySelectorAll<HTMLAnchorElement>('a[href*="/emojis/"]:not([data-equiflux-emoji])')) {
         let url: URL;
         try { url = new URL(a.href); } catch { continue; }
-        const id = url.pathname.match(/(\d+)\.\w+$/)?.[1];
+        const id = url.pathname.match(EMOJI_PATH)?.[1];
         if (!id) continue;
         const name = url.searchParams.get("name") ?? (a.textContent?.trim() || "emoji");
         const img = document.createElement("img");
@@ -74,10 +152,31 @@ function renderFakeEmojis(root: ParentNode) {
         img.draggable = false;
         a.dataset.equifluxEmoji = id;
         a.replaceChildren(img);
-        a.title = `:${name}: (sent with FakePlutonium)`;
-        // Big emoji when the message is only emoji, like Fluxer's jumbo emoji
-        const content = a.closest("[id^='message-content'], [data-flx*='message-content']");
-        if (content && !content.textContent?.replace(/\s/g, "")) img.classList.add("equiflux-fake-emoji-jumbo");
+        a.title = `:${name}:`;
+    }
+
+    // Per message: jumbo when the text is only emoji, and hide the previews Fluxer adds for the links
+    const messages = new Set<Element>();
+    for (const a of root.querySelectorAll("a[data-equiflux-emoji]")) {
+        const m = a.closest("[data-message-id]");
+        if (m) messages.add(m);
+    }
+    if (root instanceof Element && root.closest("[data-message-id]")) messages.add(root.closest("[data-message-id]")!);
+    for (const m of (root instanceof Element && root.matches("[data-message-id]") ? [root] : root.querySelectorAll("[data-message-id]"))) previewsToEmoji(m);
+    for (const m of messages) {
+        const links = [...m.querySelectorAll<HTMLElement>("a[data-equiflux-emoji]")];
+        if (!links.length) continue;
+        const ids = new Set(links.map(a => a.dataset.equifluxEmoji!));
+        const text = links[0].parentElement;
+        if (text) {
+            const onlyEmoji = [...text.childNodes].every(n =>
+                (n instanceof HTMLElement && (n.dataset.equifluxEmoji || n.querySelector("img[alt^=':']"))) ||
+                (n.nodeType === Node.TEXT_NODE && !n.textContent!.trim()));
+            for (const a of links) a.firstElementChild?.classList.toggle("equiflux-fake-emoji-jumbo", onlyEmoji);
+        }
+        const isOurs = (img: HTMLImageElement) => [...ids].some(id => img.src.includes(id) || decodeURIComponent(img.src).includes(`/emojis/${id}`));
+        hidePreviews(m, isOurs);
+
     }
 }
 
@@ -95,19 +194,32 @@ export default definePlugin({
         .equiflux-fake-emoji { width: 1.375em; height: 1.375em; object-fit: contain; vertical-align: bottom; margin: 0 .05em; }
         .equiflux-fake-emoji-jumbo { width: 3em; height: 3em; }
         a[data-equiflux-emoji] { text-decoration: none !important; }
+        .equiflux-hidden-embed { display: none !important; }
+        .equiflux-fake-emoji-row { display: flex; gap: 4px; flex-wrap: wrap; }
+        [data-equiflux-emoji] { cursor: pointer; }
+        .equiflux-emoji-card { position: fixed; z-index: 10000; width: 320px; background: var(--background-floating, #2b2d31); color: var(--text-primary, #dbdee1);
+            border: 1px solid rgba(255,255,255,.08); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 14px; overflow: hidden; }
+        .equiflux-emoji-card-top { display: flex; gap: 14px; padding: 16px; align-items: center; }
+        .equiflux-emoji-card-top img { width: 48px; height: 48px; object-fit: contain; }
+        .equiflux-emoji-card-top strong { display: block; font-size: 16px; margin-bottom: 4px; }
+        .equiflux-emoji-card-from { border-top: 1px solid rgba(255,255,255,.08); padding: 12px 16px; }
+        .equiflux-emoji-card-from div { font-size: 12px; opacity: .7; margin-bottom: 4px; }
     `,
 
     start() {
         if (!settings.store.showFakeEmojisInline) return;
         renderFakeEmojis(document);
+        document.addEventListener("click", onClick, true);
         observer = new MutationObserver(records => {
-            for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) renderFakeEmojis(n.parentElement ?? n);
+            for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) renderFakeEmojis(n.closest("[data-message-id]") ?? n.parentElement ?? n);
         });
         observer.observe(document.body, { childList: true, subtree: true });
     },
 
     stop() {
         observer?.disconnect();
+        document.removeEventListener("click", onClick, true);
+        closeCard();
         observer = undefined;
     },
 
