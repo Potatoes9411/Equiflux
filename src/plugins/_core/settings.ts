@@ -25,6 +25,27 @@ function applyQuickCss() {
 
 let unlisten: (() => void) | undefined;
 
+let updatePoll: ReturnType<typeof setInterval> | undefined;
+let announced = false;
+/** The loader downloads updates in the background; tell the user once one is waiting and let them restart */
+function checkUpdateReady() {
+    const native = (window as any).EquifluxNative;
+    native?.updateState?.().then((s: any) => {
+        if (announced || s?.status !== "ready") return;
+        announced = true;
+        const bar = document.createElement("div");
+        bar.id = "equiflux-update-banner";
+        bar.innerHTML = `<span></span><button data-act="restart">Restart now</button><button data-act="later">Later</button>`;
+        bar.querySelector("span")!.textContent = `Equiflux ${s.latest} is ready. Restart Fluxer to use it.`;
+        bar.addEventListener("click", e => {
+            const act = (e.target as HTMLElement).dataset.act;
+            if (act === "restart") native.relaunch();
+            if (act) bar.remove();
+        });
+        document.body.append(bar);
+    });
+}
+
 export default definePlugin({
     name: "Settings",
     description: "Adds the Equiflux settings window (Ctrl+Shift+E) and QuickCSS.",
@@ -39,6 +60,8 @@ export default definePlugin({
         (window as any).EquifluxNative?.takeUpdatedMarker?.().then((v: string | null) => {
             if (v) Equiflux.Api.Toasts.showToast(`Equiflux updated to ${v}.`);
         });
+        updatePoll = setInterval(checkUpdateReady, 60_000);
+        setTimeout(checkUpdateReady, 20_000);
         unlisten = addSettingsListener(path => {
             if (path === "quickCss" || path === "useQuickCss") applyQuickCss();
         });
@@ -47,6 +70,8 @@ export default definePlugin({
     stop() {
         window.removeEventListener("keydown", onKeyDown, true);
         unlisten?.();
+        clearInterval(updatePoll);
+        document.getElementById("equiflux-update-banner")?.remove();
         removeStyle("quickcss");
     }
 });

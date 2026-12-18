@@ -10,7 +10,7 @@ import { definePluginSettings } from "../api/Settings";
 import { removeStyle, setStyle } from "../api/Styles";
 import { openModal } from "../components/Modal";
 import definePlugin, { Devs, OptionType } from "../utils/types";
-import { MessageStore, React, UserStore } from "../webpack/common";
+import { ChannelStore, GuildStore, MessageStore, React, UserStore } from "../webpack/common";
 import { Menu } from "../api/ContextMenu";
 import { Logger } from "../utils/Logger";
 
@@ -73,6 +73,25 @@ const edits = new Map<string, Edit[]>();
 /** message id -> content before it changed. Fluxer updates your own edits in its store before the
  *  server's MESSAGE_UPDATE arrives, so by then the store already holds the new text. */
 const knownContent = new Map<string, string>();
+/** Every message the server sent since Fluxer opened, in any channel, so deletes in channels you never opened can be kept */
+const seen = new Map<string, any>();
+const SEEN_MAX = 20000;
+/** Deleted messages from anywhere, newest last */
+const deletedLog: { message: any; channelId: string; time: number; }[] = [];
+const LOG_MAX = 2000;
+
+function remember(m: any) {
+    if (!m?.id) return;
+    seen.delete(m.id);
+    seen.set(m.id, m);
+    if (seen.size > SEEN_MAX) seen.delete(seen.keys().next().value!);
+}
+function logDeleted(id: string, channelId: string) {
+    const m = seen.get(id) ?? MessageStore.getMessage(channelId, id);
+    if (!m || shouldIgnore(m, channelId)) return;
+    deletedLog.push({ message: m, channelId, time: Date.now() });
+    if (deletedLog.length > LOG_MAX) deletedLog.shift();
+}
 
 function addEdit(messageId: string, previous: string) {
     const history = edits.get(messageId) ?? [];
@@ -117,6 +136,7 @@ function markDeleted(channelId: string, messageId: string) {
 function intercept(type: string, data: any) {
     switch (type) {
         case "MESSAGE_DELETE": {
+            logDeleted(data.id, data.channel_id);
             if (!markDeleted(data.channel_id, data.id)) {
                 logger.info(`Not keeping deleted message ${data.id}: not loaded or ignored`);
                 return;
@@ -126,6 +146,7 @@ function intercept(type: string, data: any) {
             return true;
         }
         case "MESSAGE_DELETE_BULK": {
+            for (const id of data.ids as string[]) logDeleted(id, data.channel_id);
             const kept = (data.ids as string[]).filter(id => markDeleted(data.channel_id, id));
             if (!kept.length) return;
             updateStyles();
@@ -136,6 +157,7 @@ function intercept(type: string, data: any) {
         }
         case "MESSAGE_CREATE": {
             if (data.id && typeof data.content === "string") knownContent.set(data.id, data.content);
+            remember(data);
             return;
         }
         case "MESSAGE_UPDATE": {
@@ -143,6 +165,8 @@ function intercept(type: string, data: any) {
             const old = MessageStore.getMessage(data.channel_id, data.id);
             const previous = knownContent.get(data.id) ?? old?.content;
             knownContent.set(data.id, data.content);
+            const cached = seen.get(data.id);
+            if (cached) remember({ ...cached, ...data, author: data.author ?? cached.author });
             if (previous == null || previous === data.content || shouldIgnore(old ?? data, data.channel_id)) {
                 logger.info(`Edit of ${data.id} not logged: ${previous == null ? "message wasn't loaded" : previous === data.content ? "text unchanged" : "ignored"}`);
                 return;
@@ -217,16 +241,67 @@ function showHistory(message: any) {
 
 let unintercept: (() => void) | undefined;
 
+function onLogKey(e: KeyboardEvent) {
+    if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "l") { e.preventDefault(); showLog(); }
+}
+
+function where(channelId: string) {
+    const c = ChannelStore.getChannel(channelId);
+    if (!c) return "Unknown channel";
+    const g = c.guildId ?? c.guild_id;
+    if (g) return `${GuildStore.getGuild(g)?.name ?? "Community"} #${c.name ?? "channel"}`;
+    return c.name || "Direct message";
+}
+
+function DeletedLog() {
+    const [filter, setFilter] = React.useState("");
+    const f = filter.toLowerCase();
+    const rows = [...deletedLog].reverse().filter(r => !f || JSON.stringify([r.message.content, r.message.author?.username, where(r.channelId)]).toLowerCase().includes(f));
+    return (
+        <div className="equiflux-dlog">
+            <input placeholder="Search deleted messages" value={filter} onChange={e => setFilter(e.currentTarget.value)} />
+            {!rows.length && <p>No deleted messages yet. Messages deleted anywhere after Fluxer opened show up here.</p>}
+            {rows.map(({ message: m, channelId, time }) => {
+                const files = (m.attachments ?? []) as any[];
+                return (
+                    <div key={m.id + time} className="equiflux-dlog-row">
+                        <div className="equiflux-dlog-head">
+                            <strong>{m.author?.global_name ?? m.author?.globalName ?? m.author?.username ?? "Unknown"}</strong>
+                            <span>{where(channelId)} · deleted {new Date(time).toLocaleTimeString()}</span>
+                        </div>
+                        {m.content && <div className="equiflux-dlog-text">{m.content}</div>}
+                        {files.map(a => /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(a.filename ?? a.url ?? "")
+                            ? <img key={a.id} src={a.proxy_url ?? a.url} alt={a.filename} />
+                            : <a key={a.id} href={a.url} target="_blank" rel="noreferrer">{a.filename}</a>)}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function showLog() {
+    openModal("Deleted messages", () => <DeletedLog />, { width: 640 });
+}
+
 export default definePlugin({
     name: "MessageLogger",
-    description: "Keeps deleted messages on screen and logs edits. Only works for messages loaded while Fluxer is open.",
+    description: "Keeps deleted messages on screen and logs edits. Messages deleted anywhere since Fluxer opened go in a log: Ctrl+Shift+L, or right-click a message.",
     authors: [Devs.Ven, Devs.Equiflux],
     tags: ["Chat", "Utility"],
     dependencies: ["GatewayAPI", "ContextMenuAPI"],
     settings,
 
+    css: `
+        .equiflux-dlog input { width: 100%; box-sizing: border-box; padding: 8px 10px; margin-bottom: 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.25); color: inherit; }
+        .equiflux-dlog-row { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.06); }
+        .equiflux-dlog-head span { opacity: .6; font-size: 12px; margin-left: 8px; }
+        .equiflux-dlog-text { white-space: pre-wrap; margin-top: 4px; }
+        .equiflux-dlog img { max-width: 100%; max-height: 240px; border-radius: 6px; margin-top: 6px; display: block; }`,
+
     start() {
         unintercept = addInterceptor(intercept);
+        window.addEventListener("keydown", onLogKey, true);
     },
 
     // Your own edits: remember the text before Fluxer changes it locally
@@ -238,6 +313,9 @@ export default definePlugin({
 
     stop() {
         unintercept?.();
+        window.removeEventListener("keydown", onLogKey, true);
+        seen.clear();
+        deletedLog.length = 0;
         for (const id of [...deleted.keys()]) removeDeleted(id);
         edits.clear();
         knownContent.clear();
@@ -252,6 +330,9 @@ export default definePlugin({
             }
             if (edits.has(message.id)) {
                 items.push(<Menu.MenuItem key="ml-history" label={`View edit history (${edits.get(message.id)!.length})`} onSelect={() => showHistory(message)} />);
+            }
+            if (deletedLog.length) {
+                items.push(<Menu.MenuItem key="ml-log" label={`Deleted messages log (${deletedLog.length})`} onSelect={showLog} />);
             }
             if (deleted.size) {
                 items.push(<Menu.MenuItem key="ml-clear" label="Clear all deleted messages" onSelect={() => { for (const id of [...deleted.keys()]) removeDeleted(id); }} />);
