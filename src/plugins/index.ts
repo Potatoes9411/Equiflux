@@ -1,5 +1,8 @@
 import bigFileUpload from "./bigFileUpload";
 import fakePlutonium from "./fakePlutonium";
+import readAllNotificationsButton from "./readAllNotificationsButton";
+import showMeYourName from "./showMeYourName";
+import vcNarrator from "./vcNarrator";
 /*
  * Equiflux, a port of Equicord to Fluxer
  * Based on Vencord/Equicord. Copyright (c) Vendicated, Equicord and contributors
@@ -46,6 +49,9 @@ const list: Plugin[] = [
     settingsTab,
     bigFileUpload,
     fakePlutonium,
+    readAllNotificationsButton,
+    showMeYourName,
+    vcNarrator,
     clearURLs,
     consoleShortcuts,
     noReplyMention,
