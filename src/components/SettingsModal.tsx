@@ -116,7 +116,10 @@ export function PluginsTab() {
 
     return (
         <>
-            <input className="equiflux-input equiflux-search" placeholder="Search plugins" value={query} onChange={e => setQuery(e.currentTarget.value)} autoFocus />
+            <div className="equiflux-plugins-top">
+                <input className="equiflux-input equiflux-search" placeholder="Search plugins" value={query} onChange={e => setQuery(e.currentTarget.value)} autoFocus />
+                <button type="button" className="equiflux-button" title="Reload Fluxer so plugin changes apply" onClick={() => location.reload()}>Reload</button>
+            </div>
             {pluginsWithRestartPending.size > 0 && (
                 <div className="equiflux-notice">
                     Some changes need a reload to apply.

@@ -117,3 +117,6 @@
 .equiflux-update-buttons button:disabled { opacity: .5; cursor: default; }
 .equiflux-update-buttons .equiflux-primary { background: #a855f7; color: #fff; }
 .equiflux-update-buttons .equiflux-primary:hover { background: #9333ea; }
+
+.equiflux-plugins-top { display: flex; gap: 8px; align-items: center; }
+.equiflux-plugins-top .equiflux-search { flex: 1; margin: 0; }
