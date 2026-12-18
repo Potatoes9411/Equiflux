@@ -1,0 +1,184 @@
+/*
+ * Equiflux desktop loader, a port of Equicord to Fluxer
+ * Based on Vencord/Equicord's main patcher. GPL-3.0-or-later
+ *
+ * Installed as the folder resources/app.asar, with Fluxer's real archive moved to resources/_app.asar
+ * (the same layout Equicord uses for Discord). Electron runs this first; it prepares Electron,
+ * then starts Fluxer's own archive unchanged.
+ */
+"use strict";
+
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { app, ipcMain, net, protocol } = require("electron");
+const crypto = require("node:crypto");
+
+const fs = require("node:fs");
+const LOG_FILE = path.join(__dirname, "equiflux.log");
+try { fs.writeFileSync(LOG_FILE, ""); } catch { }
+function log(...args) {
+    const line = `[${new Date().toISOString()}] ${args.map(a => a instanceof Error ? a.stack : typeof a === "string" ? a : JSON.stringify(a)).join(" ")}\n`;
+    try { fs.appendFileSync(LOG_FILE, line); } catch { }
+    console.log("[Equiflux]", ...args);
+}
+process.on("uncaughtException", err => log("Uncaught exception", err));
+
+log("Starting up, Electron", process.versions.electron);
+
+// The installer puts a stub in resources/app.asar that sets this, and keeps Equiflux itself in
+// %LOCALAPPDATA%\Equiflux so updates (ours and Fluxer's) don't wipe it. Dev installs copy everything into app.asar.
+const resources = globalThis.__EQUIFLUX_RESOURCES ?? path.join(__dirname, "..");
+const asarPath = path.join(resources, "_app.asar");
+const fluxerPkg = require(path.join(asarPath, "package.json"));
+
+// Fluxer resolves its files (preload, renderer, native modules) from the app path
+app.setAppPath(asarPath);
+
+// Let the patcher eval patched modules: add 'unsafe-eval' to script-src of Fluxer's own CSP, keep everything else
+function allowEval(csp) {
+    return csp.split(";").map(d => {
+        const t = d.trim();
+        return t.startsWith("script-src ") && !t.includes("'unsafe-eval'") ? `${t} 'unsafe-eval'` : t;
+    }).join("; ");
+}
+
+function patchResponse(res) {
+    try {
+        const csp = res?.headers?.get("content-security-policy");
+        if (!csp || !csp.includes("script-src") || res.status < 200 || res.status > 599) return res;
+        const headers = new Headers(res.headers);
+        headers.set("content-security-policy", allowEval(csp));
+        return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+    } catch (err) {
+        log("Failed to patch CSP", err);
+        return res;
+    }
+}
+
+const originalHandle = protocol.handle;
+protocol.handle = function (scheme, handler) {
+    log("Wrapping protocol handler for", scheme);
+    return originalHandle.call(this, scheme, async request => {
+        const res = patchResponse(await handler(request));
+        const csp = res?.headers?.get?.("content-security-policy");
+        if (csp?.includes("script-src")) log("Served", request.url, "with", csp.match(/script-src[^;]*/)?.[0]);
+        return res;
+    });
+};
+
+// Our preload runs alongside Fluxer's and injects Equiflux into the page
+const preloadPath = path.join(__dirname, "preload.cjs");
+const patchedSessions = new WeakSet();
+function addPreload(ses) {
+    if (patchedSessions.has(ses)) return;
+    patchedSessions.add(ses);
+    try {
+        ses.registerPreloadScript({ type: "frame", id: "equiflux", filePath: preloadPath });
+        log("Registered preload on a session");
+    } catch (err) {
+        log("Failed to register preload", err);
+    }
+}
+app.on("session-created", addPreload);
+app.whenReady().then(() => addPreload(require("electron").session.defaultSession));
+
+// Fetch bridge for plugins (Fluxer's CSP blocks most outside hosts). Allowlisted so pages can't use it as a proxy
+const FETCH_ALLOWLIST = ["https://raw.githubusercontent.com/ClearURLs/Rules/"];
+ipcMain.handle("equiflux:fetchJson", async (_e, url) => {
+    if (typeof url !== "string" || !FETCH_ALLOWLIST.some(p => url.startsWith(p))) throw new Error("URL not allowed");
+    const res = await net.fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+});
+
+ipcMain.on("equiflux:log", (_e, ...args) => log("[renderer]", ...args));
+
+// Settings live in a file next to Fluxer's own data, so they survive Fluxer being force closed
+const SETTINGS_FILE = path.join(app.getPath("userData"), "equiflux-settings.json");
+ipcMain.on("equiflux:getSettings", e => {
+    try { e.returnValue = fs.readFileSync(SETTINGS_FILE, "utf8"); } catch { e.returnValue = null; }
+});
+ipcMain.handle("equiflux:setSettings", (_e, json) => {
+    if (typeof json !== "string") return;
+    const tmp = SETTINGS_FILE + ".tmp";
+    fs.writeFileSync(tmp, json);
+    fs.renameSync(tmp, SETTINGS_FILE);
+});
+
+// ---- Auto-update ----
+// A release has update.json ({ version, files: { name: sha256 } }) plus those files. New files are
+// downloaded next to the old ones, checked against their hashes, then swapped in; they load on the next start.
+const REPO = "__EQUIFLUX_REPO__";
+const VERSION = "__EQUIFLUX_VERSION__";
+const updateState = { status: "idle", current: VERSION, latest: null, error: null };
+
+const newer = (a, b) => {
+    const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+    return false;
+};
+
+async function getBytes(url) {
+    const res = await net.fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return Buffer.from(await res.arrayBuffer());
+}
+
+async function checkForUpdate() {
+    if (!REPO.includes("/")) return { ...updateState, status: "disabled" };
+    if (updateState.status === "checking" || updateState.status === "ready") return updateState;
+    updateState.status = "checking";
+    try {
+        const manifest = JSON.parse((await getBytes(`https://github.com/${REPO}/releases/latest/download/update.json`)).toString());
+        updateState.latest = manifest.version;
+        if (!newer(manifest.version, VERSION)) {
+            updateState.status = "uptodate";
+            return updateState;
+        }
+        const files = Object.entries(manifest.files ?? {});
+        if (!files.length || files.some(([name, hash]) => !/^[\w.-]+$/.test(name) || !/^[0-9a-f]{64}$/.test(hash)))
+            throw new Error("update.json is malformed");
+
+        const downloaded = [];
+        for (const [name, hash] of files) {
+            const data = await getBytes(`https://github.com/${REPO}/releases/download/v${manifest.version}/${name}`);
+            if (crypto.createHash("sha256").update(data).digest("hex") !== hash) throw new Error(`${name} failed its checksum`);
+            downloaded.push([name, data]);
+        }
+        // Everything downloaded and verified: now swap in
+        for (const [name, data] of downloaded) fs.writeFileSync(path.join(__dirname, name + ".new"), data);
+        for (const [name] of downloaded) fs.renameSync(path.join(__dirname, name + ".new"), path.join(__dirname, name));
+        fs.writeFileSync(path.join(__dirname, "update_completed.txt"), manifest.version);
+        updateState.status = "ready";
+        log(`Updated Equiflux ${VERSION} -> ${manifest.version}, applies on restart`);
+    } catch (err) {
+        updateState.status = "error";
+        updateState.error = String(err?.message ?? err);
+        log("Update check failed", err);
+    }
+    return updateState;
+}
+
+function autoUpdateEnabled() {
+    try { return JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")).autoUpdate !== false; } catch { return true; }
+}
+app.whenReady().then(() => setTimeout(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 15_000));
+setInterval(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 6 * 60 * 60 * 1000).unref();
+ipcMain.handle("equiflux:checkUpdate", () => checkForUpdate());
+// One-time "just updated" notice: a marker file, read once then deleted
+ipcMain.handle("equiflux:takeUpdatedMarker", () => {
+    const f = path.join(__dirname, "update_completed.txt");
+    try {
+        const v = fs.readFileSync(f, "utf8").trim();
+        fs.rmSync(f);
+        return v === VERSION ? v : null;
+    } catch { return null; }
+});
+ipcMain.handle("equiflux:updateState", () => ({ ...updateState, repo: REPO.includes("/") ? REPO : null }));
+ipcMain.handle("equiflux:relaunch", () => { app.relaunch(); app.exit(0); });
+
+log("Loading Fluxer's app.asar");
+import(pathToFileURL(path.join(asarPath, fluxerPkg.main)).href).catch(err => {
+    log("Failed to load Fluxer", err);
+    app.exit(1);
+});

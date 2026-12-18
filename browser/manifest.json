@@ -1,0 +1,36 @@
+{
+    "manifest_version": 3,
+    "name": "Equiflux",
+    "description": "A port of the Equicord client mod to Fluxer. Not affiliated with Fluxer or Equicord.",
+    "version": "0.1.0",
+    "minimum_chrome_version": "111",
+    "browser_specific_settings": {
+        "gecko": { "id": "equiflux@local", "strict_min_version": "128.0" }
+    },
+    "permissions": ["declarativeNetRequest"],
+    "host_permissions": [
+        "https://web.fluxer.app/*",
+        "https://raw.githubusercontent.com/*"
+    ],
+    "background": {
+        "service_worker": "background.js",
+        "scripts": ["background.js"]
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://web.fluxer.app/*"],
+            "js": ["content.js"],
+            "run_at": "document_start",
+            "world": "ISOLATED"
+        },
+        {
+            "matches": ["https://web.fluxer.app/*"],
+            "js": ["Equiflux.js"],
+            "run_at": "document_start",
+            "world": "MAIN"
+        }
+    ],
+    "declarative_net_request": {
+        "rule_resources": [{ "id": "csp", "enabled": true, "path": "rules.json" }]
+    }
+}

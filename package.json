@@ -1,0 +1,33 @@
+{
+  "name": "equiflux",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A port of the Equicord client mod to the Fluxer chat app.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "checkPatches": "node scripts/checkPatches.mjs",
+    "test": "node test/runtime.test.mjs",
+    "install:desktop": "npm run build && node scripts/desktop.mjs install",
+    "uninstall:desktop": "node scripts/desktop.mjs uninstall",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "@electron/asar": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "acorn": "^8.14.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  },
+  "equiflux": {
+    "repo": "Potatoes9411/Equiflux"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Potatoes9411/Equiflux"
+  }
+}

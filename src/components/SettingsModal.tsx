@@ -1,0 +1,250 @@
+/*
+ * Equiflux, a port of Equicord to Fluxer
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { isPluginEnabled, plugins, pluginsWithRestartPending, setPluginEnabled } from "../api/PluginManager";
+import { Settings, useSettings } from "../api/Settings";
+import { OptionType, Plugin, PluginSettingDef } from "../utils/types";
+import { React, ReactDOMClient } from "../webpack/common";
+
+type Tab = "plugins" | "css" | "about";
+
+function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange(v: boolean): void; label: string; }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            disabled={disabled}
+            className={"equiflux-switch" + (checked ? " equiflux-switch-on" : "")}
+            onClick={() => onChange(!checked)}
+        >
+            <span className="equiflux-switch-thumb" />
+        </button>
+    );
+}
+
+function SettingInput({ plugin, id, def }: { plugin: Plugin; id: string; def: PluginSettingDef; }) {
+    const store = plugin.settings!.store as Record<string, any>;
+    const value = store[id];
+    const set = (v: any) => {
+        store[id] = v;
+        def.onChange?.(v);
+    };
+
+    let input: React.ReactNode;
+    switch (def.type) {
+        case OptionType.BOOLEAN:
+            input = <Switch checked={!!value} onChange={set} label={def.description} />;
+            break;
+        case OptionType.NUMBER:
+            input = <input className="equiflux-input" type="number" value={value ?? ""} onChange={e => set(Number(e.currentTarget.value))} />;
+            break;
+        case OptionType.SELECT:
+            input = (
+                <select className="equiflux-input" value={JSON.stringify(value)} onChange={e => set(JSON.parse(e.currentTarget.value))}>
+                    {def.options.map(o => <option key={String(o.value)} value={JSON.stringify(o.value)}>{o.label}</option>)}
+                </select>
+            );
+            break;
+        default:
+            input = def.multiline
+                ? <textarea className="equiflux-input" rows={3} value={value ?? ""} placeholder={def.placeholder} onChange={e => set(e.currentTarget.value)} />
+                : <input className="equiflux-input" value={value ?? ""} placeholder={def.placeholder} onChange={e => set(e.currentTarget.value)} />;
+    }
+
+    return (
+        <label className={"equiflux-setting" + (def.type === OptionType.BOOLEAN ? " equiflux-setting-inline" : "")}>
+            <span className="equiflux-setting-label">{def.description}</span>
+            {input}
+        </label>
+    );
+}
+
+function PluginCard({ plugin }: { plugin: Plugin; }) {
+    const [open, setOpen] = React.useState(false);
+    const enabled = isPluginEnabled(plugin.name);
+    const locked = !!plugin.required || !!plugin.isDependency;
+    const settingEntries = Object.entries(plugin.settings?.def ?? {}).filter(([, d]) => !d.hidden);
+    const restartPending = pluginsWithRestartPending.has(plugin.name);
+
+    return (
+        <div className={"equiflux-card" + (enabled ? " equiflux-card-enabled" : "")}>
+            <div className="equiflux-card-header">
+                <div className="equiflux-card-title">
+                    <strong>{plugin.name}</strong>
+                    {restartPending && <span className="equiflux-badge">Reload needed</span>}
+                    {plugin.required && <span className="equiflux-badge equiflux-badge-muted">Required</span>}
+                    {!plugin.required && plugin.isDependency && <span className="equiflux-badge equiflux-badge-muted">Needed by another plugin</span>}
+                </div>
+                <div className="equiflux-card-actions">
+                    {settingEntries.length > 0 && (
+                        <button type="button" className="equiflux-link" onClick={() => setOpen(!open)} aria-expanded={open}>
+                            {open ? "Hide settings" : "Settings"}
+                        </button>
+                    )}
+                    <Switch
+                        checked={enabled}
+                        disabled={locked}
+                        label={`Enable ${plugin.name}`}
+                        onChange={v => {
+                            if (setPluginEnabled(plugin.name, v)) Equiflux.Api.Toasts.showToast(`Reload Fluxer (Ctrl+R) to finish turning ${v ? "on" : "off"} ${plugin.name}.`);
+                        }}
+                    />
+                </div>
+            </div>
+            <p className="equiflux-card-desc">{plugin.description}</p>
+            <p className="equiflux-card-authors">By {plugin.authors.map(a => a.name).join(", ")}</p>
+            {open && (
+                <div className="equiflux-card-settings">
+                    {settingEntries.map(([id, def]) => <SettingInput key={id} plugin={plugin} id={id} def={def} />)}
+                </div>
+            )}
+        </div>
+    );
+}
+
+export function PluginsTab() {
+    const [query, setQuery] = React.useState("");
+    const q = query.toLowerCase();
+    const list = Object.values(plugins)
+        .filter(p => !p.tags?.includes("API") || p.name.toLowerCase().includes(q))
+        .filter(p => !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.tags?.some(t => t.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+    return (
+        <>
+            <input className="equiflux-input equiflux-search" placeholder="Search plugins" value={query} onChange={e => setQuery(e.currentTarget.value)} autoFocus />
+            {pluginsWithRestartPending.size > 0 && (
+                <div className="equiflux-notice">
+                    Some changes need a reload to apply.
+                    <button type="button" className="equiflux-button" onClick={() => location.reload()}>Reload now</button>
+                </div>
+            )}
+            <div className="equiflux-grid">
+                {list.map(p => <PluginCard key={p.name} plugin={p} />)}
+            </div>
+        </>
+    );
+}
+
+export function CssTab() {
+    return (
+        <>
+            <label className="equiflux-setting equiflux-setting-inline">
+                <span className="equiflux-setting-label">Apply the CSS below</span>
+                <Switch checked={Settings.useQuickCss} onChange={v => Settings.useQuickCss = v} label="Apply QuickCSS" />
+            </label>
+            <textarea
+                className="equiflux-input equiflux-css-editor"
+                spellCheck={false}
+                value={Settings.quickCss}
+                placeholder={"/* Your CSS here. Fluxer's theme variables like --background-primary and --text-primary work too. */"}
+                onChange={e => Settings.quickCss = e.currentTarget.value}
+            />
+        </>
+    );
+}
+
+function UpdateSection() {
+    const native = (window as any).EquifluxNative;
+    const [state, setState] = React.useState<any>(null);
+    React.useEffect(() => { native?.updateState?.().then(setState); }, []);
+    if (!native?.updateState || !state) return null;
+    if (!state.repo) return <p>Auto-updates are off in this build (no release repository set).</p>;
+
+    const text: Record<string, string> = {
+        idle: "Not checked yet.",
+        checking: "Checking...",
+        uptodate: `Up to date (${state.current}).`,
+        ready: `Updated to ${state.latest}. Restart Fluxer to use it.`,
+        error: `Update failed: ${state.error}`,
+    };
+    return (
+        <div className="equiflux-update">
+            <h3>Updates</h3>
+            <label>
+                <input type="checkbox" checked={Settings.autoUpdate !== false} onChange={e => Settings.autoUpdate = e.currentTarget.checked} />
+                {" "}Update automatically
+            </label>
+            <p>{text[state.status] ?? state.status}</p>
+            <button onClick={() => { setState({ ...state, status: "checking" }); native.checkUpdate().then(setState); }} disabled={state.status === "checking"}>Check now</button>
+            {state.status === "ready" && <button onClick={() => native.relaunch()}>Restart now</button>}
+        </div>
+    );
+}
+
+export function AboutTab() {
+    return (
+        <div className="equiflux-about">
+            <p><strong>Equiflux</strong> {VERSION} is a port of <a href="https://github.com/Equicord/Equicord" target="_blank" rel="noreferrer">Equicord</a> to Fluxer.</p>
+            <p>Equicord is a fork of <a href="https://github.com/Vendicated/Vencord" target="_blank" rel="noreferrer">Vencord</a>. The patching core and the plugins here are based on their code, licensed under the GPL 3.0.</p>
+            <p>Client mods aren't made or supported by Fluxer. If something breaks after a Fluxer update, turn plugins off and reload.</p>
+            <p>Open this window any time with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>.</p>
+            <UpdateSection />
+        </div>
+    );
+}
+
+function SettingsModal({ onClose }: { onClose(): void; }) {
+    useSettings();
+    const [tab, setTab] = React.useState<Tab>("plugins");
+
+    React.useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                e.stopPropagation();
+                onClose();
+            }
+        };
+        document.addEventListener("keydown", onKey, true);
+        return () => document.removeEventListener("keydown", onKey, true);
+    }, []);
+
+    const tabs: [Tab, string][] = [["plugins", "Plugins"], ["css", "QuickCSS"], ["about", "About"]];
+
+    return (
+        <div className="equiflux-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+            <div className="equiflux-modal" role="dialog" aria-modal="true" aria-label="Equiflux settings">
+                <header className="equiflux-header">
+                    <h2>Equiflux</h2>
+                    <nav className="equiflux-tabs" role="tablist">
+                        {tabs.map(([id, label]) => (
+                            <button key={id} type="button" role="tab" aria-selected={tab === id} className={"equiflux-tab" + (tab === id ? " equiflux-tab-selected" : "")} onClick={() => setTab(id)}>
+                                {label}
+                            </button>
+                        ))}
+                    </nav>
+                    <button type="button" className="equiflux-close" aria-label="Close" onClick={onClose}>×</button>
+                </header>
+                <div className="equiflux-body">
+                    {tab === "plugins" && <PluginsTab />}
+                    {tab === "css" && <CssTab />}
+                    {tab === "about" && <AboutTab />}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+let root: ReturnType<typeof ReactDOMClient.createRoot> | null = null;
+let container: HTMLDivElement | null = null;
+
+export function openSettings() {
+    if (root) return;
+    container = document.createElement("div");
+    container.id = "equiflux-settings-root";
+    document.body.append(container);
+    root = ReactDOMClient.createRoot(container);
+    root.render(<SettingsModal onClose={closeSettings} />);
+}
+
+export function closeSettings() {
+    root?.unmount();
+    container?.remove();
+    root = container = null;
+}
+
+export const toggleSettings = () => root ? closeSettings() : openSettings();
