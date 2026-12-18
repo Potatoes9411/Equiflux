@@ -20,6 +20,11 @@ const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         default: true,
     },
+    bypassServerEmojiRule: {
+        description: "Also show other communities' emoji in servers that turned off external emoji (they're sent as plain image links, which anyone can post)",
+        type: OptionType.BOOLEAN,
+        default: true,
+    },
     emojiSize: {
         description: "Size of emoji sent as links (pixels)",
         type: OptionType.SELECT,
@@ -30,12 +35,51 @@ const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         default: true,
     },
+    showFakeEmojisInline: {
+        description: "Show emoji other people sent with FakePlutonium (or FakeNitro-style links) as real inline emoji",
+        type: OptionType.BOOLEAN,
+        default: true,
+    },
     enableStreamQualityBypass: {
         description: "Unlock higher screen share and camera quality (up to 4K, 60+ fps). Restart the stream after changing.",
         type: OptionType.BOOLEAN,
         default: true,
     },
 });
+
+let observer: MutationObserver | undefined;
+
+/** "https://media.host/emojis/" for this instance, worked out from Fluxer's own emoji URL helper */
+function emojiUrlPrefix() {
+    try {
+        const u = new URL(getEmojiURL({ id: "0" }));
+        return u.origin + u.pathname.replace(/0\.\w+$/, "");
+    } catch { return null; }
+}
+
+/** Turns links to emoji images into inline emoji, like a real custom emoji */
+function renderFakeEmojis(root: ParentNode) {
+    const prefix = emojiUrlPrefix();
+    if (!prefix) return;
+    for (const a of root.querySelectorAll<HTMLAnchorElement>(`a[href^="${CSS.escape(prefix).replace(/\\/g, "")}"]:not([data-equiflux-emoji])`)) {
+        let url: URL;
+        try { url = new URL(a.href); } catch { continue; }
+        const id = url.pathname.match(/(\d+)\.\w+$/)?.[1];
+        if (!id) continue;
+        const name = url.searchParams.get("name") ?? (a.textContent?.trim() || "emoji");
+        const img = document.createElement("img");
+        img.src = a.href;
+        img.alt = img.title = `:${name}:`;
+        img.className = "equiflux-fake-emoji";
+        img.draggable = false;
+        a.dataset.equifluxEmoji = id;
+        a.replaceChildren(img);
+        a.title = `:${name}: (sent with FakePlutonium)`;
+        // Big emoji when the message is only emoji, like Fluxer's jumbo emoji
+        const content = a.closest("[id^='message-content'], [data-flx*='message-content']");
+        if (content && !content.textContent?.replace(/\s/g, "")) img.classList.add("equiflux-fake-emoji-jumbo");
+    }
+}
 
 /** emoji id -> its community, for emoji the plugin unlocked */
 const unlocked = new Map<string, string>();
@@ -46,6 +90,26 @@ export default definePlugin({
     authors: [Devs.Ven, Devs.Equiflux],
     tags: ["Emotes", "Voice"],
     settings,
+
+    css: `
+        .equiflux-fake-emoji { width: 1.375em; height: 1.375em; object-fit: contain; vertical-align: bottom; margin: 0 .05em; }
+        .equiflux-fake-emoji-jumbo { width: 3em; height: 3em; }
+        a[data-equiflux-emoji] { text-decoration: none !important; }
+    `,
+
+    start() {
+        if (!settings.store.showFakeEmojisInline) return;
+        renderFakeEmojis(document);
+        observer = new MutationObserver(records => {
+            for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) renderFakeEmojis(n.parentElement ?? n);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    },
+
+    stop() {
+        observer?.disconnect();
+        observer = undefined;
+    },
 
     patches: [
         {
@@ -72,9 +136,10 @@ export default definePlugin({
     ],
 
     checkEmoji(result: any, emoji: any) {
-        if (!this.started || !settings.store.enableEmojiBypass || !result?.isLockedByPremium) return result;
+        if (!this.started || !settings.store.enableEmojiBypass || result?.canUse !== false) return result;
+        if (!result.isLockedByPremium && !(result.isLockedByPermission && settings.store.bypassServerEmojiRule)) return result;
         unlocked.set(emoji.id, emoji.guildId);
-        return { ...result, canUse: true, isLockedByPremium: false, lockReason: undefined };
+        return { ...result, canUse: true, isLockedByPremium: false, isLockedByPermission: false, lockReason: undefined };
     },
 
     streamUnlocked() {
