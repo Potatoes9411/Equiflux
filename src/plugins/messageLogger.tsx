@@ -26,6 +26,17 @@ const settings = definePluginSettings({
         ],
         onChange: () => updateStyles(),
     },
+    editColor: {
+        description: "Color of the bar on edited messages",
+        type: OptionType.SELECT,
+        options: [
+            { label: "Purple", value: "#a855f7", default: true },
+            { label: "Green", value: "#3ba55c" },
+            { label: "Yellow", value: "#f0b232" },
+            { label: "Blue", value: "#3b82f6" },
+        ],
+        onChange: () => updateStyles(),
+    },
     logEdits: {
         description: "Keep a history of edited messages.",
         type: OptionType.BOOLEAN,
@@ -92,7 +103,7 @@ function updateStyles() {
         : "background: color-mix(in srgb, var(--status-danger, #da373c) 15%, transparent) !important; box-shadow: inset 2px 0 0 var(--status-danger, #da373c);";
     setStyle("messagelogger", [
         del && `${del} { ${deletedCss} }`,
-        edited && `${edited} { box-shadow: inset 2px 0 0 var(--status-warning, #f0b232); }`,
+        edited && `${edited} { box-shadow: inset 2px 0 0 ${settings.store.editColor ?? "#a855f7"}; }`,
     ].filter(Boolean).join("\n"));
 }
 
