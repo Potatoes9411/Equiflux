@@ -91,6 +91,27 @@ ipcMain.handle("equiflux:fetchJson", async (_e, url) => {
     return res.json();
 });
 
+// BigFileUpload: send a file to catbox.moe or litterbox (Fluxer's CSP blocks them in the page). Only those two hosts.
+const UPLOAD_HOSTS = {
+    catbox: { url: "https://catbox.moe/user/api.php", max: 200 * 1024 * 1024 },
+    litterbox: { url: "https://litterbox.catbox.moe/resources/internals/api.php", max: 1024 * 1024 * 1024 },
+};
+ipcMain.handle("equiflux:uploadFile", async (_e, host, name, bytes, time) => {
+    const target = UPLOAD_HOSTS[host];
+    if (!target) throw new Error("Unknown host");
+    if (!(bytes instanceof ArrayBuffer) && !ArrayBuffer.isView(bytes)) throw new Error("No file data");
+    if (bytes.byteLength > target.max) throw new Error("File too big");
+    const form = new FormData();
+    form.append("reqtype", "fileupload");
+    if (host === "litterbox") form.append("time", ["1h", "12h", "24h", "72h"].includes(time) ? time : "72h");
+    form.append("fileToUpload", new Blob([bytes]), String(name).replace(/[\\/\r\n]/g, "_").slice(0, 200) || "file");
+    const res = await net.fetch(target.url, { method: "POST", body: form });
+    const text = (await res.text()).trim();
+    if (!res.ok || !/^https:\/\/(files\.catbox\.moe|litter\.catbox\.moe)\//.test(text)) throw new Error(text.slice(0, 200) || `HTTP ${res.status}`);
+    log(`Uploaded ${name} (${bytes.byteLength} bytes) to ${host}`);
+    return text;
+});
+
 ipcMain.on("equiflux:log", (_e, ...args) => log("[renderer]", ...args));
 
 // Settings live in a file next to Fluxer's own data, so they survive Fluxer being force closed

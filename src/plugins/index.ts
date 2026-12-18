@@ -1,3 +1,5 @@
+import bigFileUpload from "./bigFileUpload";
+import fakePlutonium from "./fakePlutonium";
 /*
  * Equiflux, a port of Equicord to Fluxer
  * Based on Vencord/Equicord. Copyright (c) Vendicated, Equicord and contributors
@@ -42,6 +44,8 @@ const list: Plugin[] = [
     messageEventsAPI,
     equifluxSettings,
     settingsTab,
+    bigFileUpload,
+    fakePlutonium,
     clearURLs,
     consoleShortcuts,
     noReplyMention,

@@ -22,6 +22,7 @@ if (location.protocol === "fluxer-app:") {
             checkUpdate: () => ipcRenderer.invoke("equiflux:checkUpdate"),
             updateState: () => ipcRenderer.invoke("equiflux:updateState"),
             takeUpdatedMarker: () => ipcRenderer.invoke("equiflux:takeUpdatedMarker"),
+            uploadFile: (host, name, bytes, time) => ipcRenderer.invoke("equiflux:uploadFile", host, name, bytes, time),
             relaunch: () => ipcRenderer.invoke("equiflux:relaunch"),
         });
 
