@@ -1,8 +1,11 @@
 import bigFileUpload from "./bigFileUpload";
+import dearrow from "./dearrow";
 import fakePlutonium from "./fakePlutonium";
+import revealAllSpoilers from "./revealAllSpoilers";
 import readAllNotificationsButton from "./readAllNotificationsButton";
 import showMeYourName from "./showMeYourName";
 import vcNarrator from "./vcNarrator";
+import youtubeTimestamps from "./youtubeTimestamps";
 /*
  * Equiflux, a port of Equicord to Fluxer
  * Based on Vencord/Equicord. Copyright (c) Vendicated, Equicord and contributors
@@ -48,10 +51,13 @@ const list: Plugin[] = [
     equifluxSettings,
     settingsTab,
     bigFileUpload,
+    dearrow,
     fakePlutonium,
+    revealAllSpoilers,
     readAllNotificationsButton,
     showMeYourName,
     vcNarrator,
+    youtubeTimestamps,
     clearURLs,
     consoleShortcuts,
     noReplyMention,

@@ -83,7 +83,7 @@ app.on("session-created", addPreload);
 app.whenReady().then(() => addPreload(require("electron").session.defaultSession));
 
 // Fetch bridge for plugins (Fluxer's CSP blocks most outside hosts). Allowlisted so pages can't use it as a proxy
-const FETCH_ALLOWLIST = ["https://raw.githubusercontent.com/ClearURLs/Rules/"];
+const FETCH_ALLOWLIST = ["https://raw.githubusercontent.com/ClearURLs/Rules/", "https://sponsor.ajay.app/api/branding?"];
 ipcMain.handle("equiflux:fetchJson", async (_e, url) => {
     if (typeof url !== "string" || !FETCH_ALLOWLIST.some(p => url.startsWith(p))) throw new Error("URL not allowed");
     const res = await net.fetch(url);
