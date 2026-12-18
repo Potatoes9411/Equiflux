@@ -170,8 +170,10 @@ function UpdateSection() {
                 {" "}Update automatically
             </label>
             <p>{text[state.status] ?? state.status}</p>
+            <div className="equiflux-update-buttons">
             <button onClick={() => { setState({ ...state, status: "checking" }); native.checkUpdate().then(setState); }} disabled={state.status === "checking"}>Check now</button>
-            {state.status === "ready" && <button onClick={() => native.relaunch()}>Restart now</button>}
+            {state.status === "ready" && <button className="equiflux-primary" onClick={() => native.relaunch()}>Restart now</button>}
+            </div>
         </div>
     );
 }
