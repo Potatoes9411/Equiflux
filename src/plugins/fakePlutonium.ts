@@ -9,7 +9,7 @@
 
 import { definePluginSettings } from "../api/Settings";
 import definePlugin, { Devs, OptionType } from "../utils/types";
-import { ChannelStore, GuildStore } from "../webpack/common";
+import { ChannelStore, GuildStore, MessageStore, SelectedChannelStore } from "../webpack/common";
 import { findByCodeLazy, findByPropsLazy } from "../webpack/webpack";
 
 const EmojiStore: { getEmojiById(id: string): any; } = findByPropsLazy("getGuildEmoji", "getEmojiById");
@@ -79,13 +79,22 @@ function hidePreviews(m: Element, isOurs: (img: HTMLImageElement) => boolean) {
 /** A message that is only an emoji link: Fluxer hides the link and shows just the preview. Show the emoji in its place. */
 function previewsToEmoji(m: Element) {
     if (m.querySelector("a[data-equiflux-emoji]")) return;
+    // Preview images go through Fluxer's media proxy, so read the emoji links from the message itself
+    const msgId = m.getAttribute("data-message-id")!;
+    const channelId = SelectedChannelStore.getChannelId?.() ?? SelectedChannelStore.currentChannelId;
+    const msg = channelId ? MessageStore.getMessage(channelId, msgId) : null;
+    const urls: string[] = [];
+    for (const e of (msg?.embeds ?? []) as any[]) urls.push(e?.url, e?.image?.url, e?.thumbnail?.url);
+    urls.push(...(String(msg?.content ?? "").match(/https?:\/\/\S+/g) ?? []));
     const ids: string[] = [];
-    for (const img of m.querySelectorAll<HTMLImageElement>('[data-flx^="channel.embeds"] img:not(.equiflux-fake-emoji)')) {
-        const id = emojiIdFromSrc(img.currentSrc || img.src);
+    for (const u of urls) {
+        const id = u && emojiIdFromSrc(u);
         if (id && !ids.includes(id)) ids.push(id);
     }
-    if (!ids.length) return;
-    const boxes = hidePreviews(m, img => !!emojiIdFromSrc(img.currentSrc || img.src));
+    const embeds = (msg?.embeds ?? []) as any[];
+    const allEmoji = embeds.length > 0 && embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)));
+    if (!ids.length || !allEmoji) return;
+    const boxes = hidePreviews(m, img => !!img.closest('[data-flx^="channel.embeds"]'));
     if (!boxes.length) return;
     const row = document.createElement("div");
     row.className = "equiflux-fake-emoji-row";
