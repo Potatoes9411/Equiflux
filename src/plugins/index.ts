@@ -4,7 +4,9 @@ import fakePlutonium from "./fakePlutonium";
 import revealAllSpoilers from "./revealAllSpoilers";
 import readAllNotificationsButton from "./readAllNotificationsButton";
 import showMeYourName from "./showMeYourName";
+import noIdleKick from "./noIdleKick";
 import vcNarrator from "./vcNarrator";
+import youtubeFixes from "./youtubeFixes";
 import youtubeTimestamps from "./youtubeTimestamps";
 /*
  * Equiflux, a port of Equicord to Fluxer
@@ -56,7 +58,9 @@ const list: Plugin[] = [
     revealAllSpoilers,
     readAllNotificationsButton,
     showMeYourName,
+    noIdleKick,
     vcNarrator,
+    youtubeFixes,
     youtubeTimestamps,
     clearURLs,
     consoleShortcuts,

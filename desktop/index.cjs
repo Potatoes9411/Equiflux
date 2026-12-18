@@ -126,6 +126,56 @@ ipcMain.handle("equiflux:setSettings", (_e, json) => {
     fs.renameSync(tmp, SETTINGS_FILE);
 });
 
+// ---- YouTube player fixes (plugin YouTubeFixes) ----
+// The YouTube embed is a cross-origin frame the page can't touch, so the main process injects into it.
+function ytSettings() {
+    try {
+        const p = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")).plugins?.YouTubeFixes;
+        return p?.enabled ? p : null;
+    } catch { return null; }
+}
+const YT_SCRIPT = opts => `(() => {
+    if (window.__equifluxYt) return; window.__equifluxYt = 1;
+    const o = ${JSON.stringify(opts)};
+    const video = () => document.querySelector("video");
+    let segments = null;
+    const id = (location.pathname.match(/\\/embed\\/([\\w-]{11})/) || [])[1];
+    if (o.sponsorBlock && id) fetch("https://sponsor.ajay.app/api/skipSegments?videoID=" + id + "&categories=" + encodeURIComponent(JSON.stringify(o.categories)))
+        .then(r => r.ok ? r.json() : []).then(s => { segments = s.map(x => x.segment); }).catch(() => { segments = []; });
+    setInterval(() => {
+        const v = video();
+        if (o.adSkip) {
+            document.querySelectorAll(".ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button").forEach(b => b.click());
+            if (v && document.querySelector(".ad-showing") && isFinite(v.duration)) { v.muted = true; v.currentTime = v.duration; }
+        }
+        if (v && segments) for (const [a, b] of segments) if (v.currentTime >= a && v.currentTime < b - 0.5) { v.currentTime = b; break; }
+        if (o.fixBlocked && !window.__equifluxReloaded && document.querySelector(".ytp-error-content-wrap-subreason a[href*='watch?v=']")) {
+            window.__equifluxReloaded = 1; location.reload();
+        }
+    }, 300);
+})();`;
+function hookYouTube(contents) {
+    contents.on("frame-created", (_e, { frame }) => {
+        frame?.on("dom-ready", () => {
+            try {
+                if (!/^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(frame.url)) return;
+                const s = ytSettings();
+                if (!s) return;
+                frame.executeJavaScript(YT_SCRIPT({
+                    adSkip: s.adSkip !== false, sponsorBlock: s.sponsorBlock !== false, fixBlocked: s.fixBlocked !== false,
+                    categories: ["sponsor", "selfpromo", "interaction", "intro", "outro"].filter(c => s["sb_" + c] !== false),
+                })).catch(() => { });
+            } catch { }
+        });
+    });
+}
+app.on("web-contents-created", (_e, contents) => hookYouTube(contents));
+app.whenReady().then(() => {
+    const { session } = require("electron");
+    const ADS = ["*://*.doubleclick.net/*", "*://*.googlesyndication.com/*", "*://www.youtube.com/pagead/*", "*://www.youtube.com/api/stats/ads*", "*://www.youtube.com/ptracking*"];
+    session.defaultSession.webRequest.onBeforeRequest({ urls: ADS }, (_d, cb) => cb({ cancel: ytSettings()?.adSkip !== false && !!ytSettings() }));
+});
+
 // ---- Auto-update ----
 // A release has update.json ({ version, files: { name: sha256 } }) plus those files. New files are
 // downloaded next to the old ones, checked against their hashes, then swapped in; they load on the next start.
