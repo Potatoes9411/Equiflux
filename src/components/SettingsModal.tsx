@@ -63,7 +63,22 @@ function SettingInput({ plugin, id, def }: { plugin: Plugin; id: string; def: Pl
     );
 }
 
+// Redraws every plugin card and the reload notice whenever a plugin is switched
+const pluginListeners = new Set<() => void>();
+function usePluginChanges() {
+    const [, force] = React.useReducer((x: number) => x + 1, 0);
+    React.useEffect(() => { pluginListeners.add(force); return () => void pluginListeners.delete(force); }, []);
+}
+function togglePlugin(name: string, on: boolean) {
+    const needsReload = setPluginEnabled(name, on);
+    pluginListeners.forEach(f => f());
+    Equiflux.Api.Toasts.showToast(needsReload
+        ? `${name} turned ${on ? "on" : "off"}. Reload Fluxer to finish.`
+        : `${name} turned ${on ? "on" : "off"}.`, "success");
+}
+
 function PluginCard({ plugin }: { plugin: Plugin; }) {
+    usePluginChanges();
     const [open, setOpen] = React.useState(false);
     const enabled = isPluginEnabled(plugin.name);
     const locked = !!plugin.required || !!plugin.isDependency;
@@ -76,6 +91,7 @@ function PluginCard({ plugin }: { plugin: Plugin; }) {
                 <div className="equiflux-card-title">
                     <strong>{plugin.name}</strong>
                     {restartPending && <span className="equiflux-badge">Reload needed</span>}
+                    {restartPending && <button type="button" className="equiflux-button equiflux-button-small" onClick={() => location.reload()}>Reload</button>}
                     {plugin.required && <span className="equiflux-badge equiflux-badge-muted">Required</span>}
                     {!plugin.required && plugin.isDependency && <span className="equiflux-badge equiflux-badge-muted">Needed by another plugin</span>}
                 </div>
@@ -89,9 +105,7 @@ function PluginCard({ plugin }: { plugin: Plugin; }) {
                         checked={enabled}
                         disabled={locked}
                         label={`Enable ${plugin.name}`}
-                        onChange={v => {
-                            if (setPluginEnabled(plugin.name, v)) Equiflux.Api.Toasts.showToast(`Reload Fluxer (Ctrl+R) to finish turning ${v ? "on" : "off"} ${plugin.name}.`);
-                        }}
+                        onChange={v => togglePlugin(plugin.name, v)}
                     />
                 </div>
             </div>
@@ -107,6 +121,7 @@ function PluginCard({ plugin }: { plugin: Plugin; }) {
 }
 
 export function PluginsTab() {
+    usePluginChanges();
     const [query, setQuery] = React.useState("");
     const q = query.toLowerCase();
     const list = Object.values(plugins)
