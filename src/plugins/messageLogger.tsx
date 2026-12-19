@@ -10,13 +10,21 @@ import { definePluginSettings } from "../api/Settings";
 import { removeStyle, setStyle } from "../api/Styles";
 import { openModal } from "../components/Modal";
 import definePlugin, { Devs, OptionType } from "../utils/types";
-import { ChannelStore, GuildStore, MessageStore, React, UserStore } from "../webpack/common";
+import { ChannelStore, GuildStore, MessageStore, React, SelectedChannelStore, UserStore } from "../webpack/common";
 import { Menu } from "../api/ContextMenu";
 import { Logger } from "../utils/Logger";
 
 const logger = new Logger("MessageLogger");
 
 const settings = definePluginSettings({
+    logScope: {
+        description: "Which deleted messages to keep in the deleted messages log (Ctrl+Shift+L)",
+        type: OptionType.SELECT,
+        options: [
+            { label: "Everywhere: every server, group and DM since Fluxer opened", value: "all", default: true },
+            { label: "Only the channel you have open, DMs, and messages that ping you", value: "focused" },
+        ],
+    },
     deleteStyle: {
         description: "How deleted messages look",
         type: OptionType.SELECT,
@@ -80,8 +88,18 @@ const SEEN_MAX = 20000;
 const deletedLog: { message: any; channelId: string; time: number; }[] = [];
 const LOG_MAX = 2000;
 
+/** With the "focused" scope: the open channel, DMs, and messages that ping you */
+function inScope(m: any) {
+    if (settings.store.logScope !== "focused") return true;
+    const me = UserStore.currentUserId;
+    if (m.channel_id === SelectedChannelStore.currentChannelId) return true;
+    if (!m.guild_id && !ChannelStore.getChannel(m.channel_id)?.guildId) return true;
+    if (m.mention_everyone) return true;
+    return (m.mentions ?? []).some((u: any) => (u?.id ?? u) === me);
+}
+
 function remember(m: any) {
-    if (!m?.id) return;
+    if (!m?.id || !inScope(m)) return;
     seen.delete(m.id);
     seen.set(m.id, m);
     if (seen.size > SEEN_MAX) seen.delete(seen.keys().next().value!);
