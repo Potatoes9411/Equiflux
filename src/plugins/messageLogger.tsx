@@ -83,7 +83,7 @@ const edits = new Map<string, Edit[]>();
 const knownContent = new Map<string, string>();
 /** Every message the server sent since Fluxer opened, in any channel, so deletes in channels you never opened can be kept */
 const seen = new Map<string, any>();
-const SEEN_MAX = 20000;
+const SEEN_MAX = 3000;
 /** Deleted messages from anywhere, newest last */
 const deletedLog: { message: any; channelId: string; time: number; }[] = [];
 const LOG_MAX = 2000;
@@ -101,7 +101,10 @@ function inScope(m: any) {
 function remember(m: any) {
     if (!m?.id || !inScope(m)) return;
     seen.delete(m.id);
-    seen.set(m.id, m);
+    // Keep only what the deleted-message log shows, not Fluxer's whole message object (embeds, members, etc.)
+    seen.set(m.id, { id: m.id, channel_id: m.channel_id, guild_id: m.guild_id, content: m.content, timestamp: m.timestamp,
+        attachments: m.attachments?.map((a: any) => ({ url: a.url, proxy_url: a.proxy_url, filename: a.filename, content_type: a.content_type })),
+        author: m.author && { id: m.author.id, username: m.author.username, global_name: m.author.global_name, avatar: m.author.avatar } });
     if (seen.size > SEEN_MAX) seen.delete(seen.keys().next().value!);
 }
 function logDeleted(id: string, channelId: string) {
