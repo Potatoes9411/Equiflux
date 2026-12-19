@@ -91,7 +91,11 @@ function messageOf(m: Element) {
 /** True when the message has previews and every one of them is an emoji link */
 function allEmbedsAreEmoji(msg: any) {
     const embeds = (msg?.embeds ?? []) as any[];
-    return embeds.length > 0 && embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)));
+    if (!embeds.length) return false;
+    if (embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)))) return true;
+    // The preview's own addresses can be rewritten by Fluxer's media proxy; then go by the links in the text
+    const links = String(msg?.content ?? "").match(/https?:\/\/\S+/g) ?? [];
+    return links.length > 0 && links.every(u => emojiIdFromSrc(u)) && embeds.length <= links.length;
 }
 
 /** A message that is only an emoji link: Fluxer hides the link and shows just the preview. Show the emoji in its place. */
@@ -111,8 +115,7 @@ function previewsToEmoji(m: Element) {
         const id = u && emojiIdFromSrc(u);
         if (id && !ids.includes(id)) { ids.push(id); src.set(id, u); }
     }
-    const embeds = (msg?.embeds ?? []) as any[];
-    const allEmoji = embeds.length > 0 && embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)));
+    const allEmoji = allEmbedsAreEmoji(msg);
     if (!ids.length || !allEmoji) return;
     const boxes = hidePreviews(m, img => !!img.closest('[data-flx^="channel.embeds"]'));
     if (!boxes.length) return;
