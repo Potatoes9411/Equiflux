@@ -40,7 +40,7 @@ function SettingInput({ plugin, id, def }: { plugin: Plugin; id: string; def: Pl
             input = <Switch checked={!!value} onChange={set} label={def.description} />;
             break;
         case OptionType.NUMBER:
-            input = <input className="equiflux-input" type="number" value={value ?? ""} onChange={e => set(Number(e.currentTarget.value))} />;
+            input = <input className="equiflux-input" type="number" step="any" value={value ?? ""} onChange={e => set(Number(e.currentTarget.value))} />;
             break;
         case OptionType.SELECT:
             input = (

@@ -9,8 +9,8 @@
 
 import { definePluginSettings } from "../api/Settings";
 import definePlugin, { Devs, OptionType } from "../utils/types";
-import { ChannelStore, GuildStore, MessageStore, SelectedChannelStore } from "../webpack/common";
-import { findByCodeLazy, findStoreLazy } from "../webpack/webpack";
+import { ChannelStore, GuildStore, MessageStore, React, ReactDOMClient, SelectedChannelStore } from "../webpack/common";
+import { findByCodeLazy, findComponentByCode, findStoreLazy } from "../webpack/webpack";
 
 const EmojiStore: { getEmojiById(id: string): any; } = findStoreLazy("getGuildEmoji", "getEmojiById");
 /** The emoji's details if you're in its community; never throws, so a lookup problem can't break rendering */
@@ -132,14 +132,39 @@ function previewsToEmoji(m: Element) {
 
 /** Card like Fluxer's real emoji card: name, and which community it's from when you're in it */
 let card: HTMLElement | null = null;
-function closeCard() { card?.remove(); card = null; }
+function closeCard() { cardRoot?.unmount(); cardRoot = null; card?.remove(); card = null; }
+// Fluxer's own emoji card (features/expressions/components/ExpressionInfoCard.tsx): it shows the community,
+// whether it's public or invite-only, and a Join button. Looked up on first use; null if not found.
+let FluxerCard: any;
+let cardRoot: { unmount(): void; } | null = null;
+function fluxerCard() {
+    if (FluxerCard === undefined) {
+        try { FluxerCard = findComponentByCode('"data-flx":"expressions.expression-info-card.card"') ?? null; } catch { FluxerCard = null; }
+    }
+    return FluxerCard;
+}
+
 function openCard(target: HTMLElement, id: string) {
     closeCard();
     const known = knownEmoji(id);
-    const guild = known?.guildId ? GuildStore.getGuild(known.guildId) : null;
     const name = known?.name ?? target.querySelector("img")?.alt?.replace(/:/g, "") ?? (target as HTMLImageElement).alt?.replace(/:/g, "") ?? "emoji";
+    const url = (target.querySelector("img") as HTMLImageElement | null)?.src ?? (target as HTMLImageElement).src ?? getEmojiURL({ id });
     card = document.createElement("div");
     card.className = "equiflux-emoji-card";
+    const Card = fluxerCard();
+    if (Card) {
+        card.classList.add("equiflux-emoji-card-native");
+        document.body.append(card);
+        try {
+            const root = ReactDOMClient.createRoot(card);
+            root.render(React.createElement(Card, { kind: "emoji", expressionId: id, guildId: known?.guildId ?? null, displayName: `:${name}:`, previewUrl: url, onClose: closeCard }));
+            cardRoot = root;
+            requestAnimationFrame(() => placeCard(target));
+            setTimeout(() => placeCard(target), 300);
+            return;
+        } catch { card.remove(); card = document.createElement("div"); card.className = "equiflux-emoji-card"; }
+    }
+    const guild = known?.guildId ? GuildStore.getGuild(known.guildId) : null;
     const top = document.createElement("div"); top.className = "equiflux-emoji-card-top";
     const big = document.createElement("img"); big.src = getEmojiURL({ id, animated: !!known?.animated });
     const info = document.createElement("div");
@@ -154,6 +179,10 @@ function openCard(target: HTMLElement, id: string) {
         from.append(label, gname); card.append(from);
     }
     document.body.append(card);
+    placeCard(target);
+}
+function placeCard(target: HTMLElement) {
+    if (!card) return;
     const r = target.getBoundingClientRect(), c = card.getBoundingClientRect();
     card.style.left = `${Math.max(8, Math.min(innerWidth - c.width - 8, r.left))}px`;
     card.style.top = `${r.top - c.height - 8 > 8 ? r.top - c.height - 8 : r.bottom + 8}px`;
@@ -226,6 +255,7 @@ export default definePlugin({
         .equiflux-hidden-embed { display: none !important; }
         .equiflux-fake-emoji-row { display: flex; gap: 4px; flex-wrap: wrap; }
         [data-equiflux-emoji] { cursor: pointer; }
+        .equiflux-emoji-card-native { background: transparent !important; border: 0 !important; box-shadow: none !important; width: auto !important; overflow: visible !important; }
         .equiflux-emoji-card { position: fixed; z-index: 10000; width: 320px; background: var(--background-floating, #2b2d31); color: var(--text-primary, #dbdee1);
             border: 1px solid rgba(255,255,255,.08); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 14px; overflow: hidden; }
         .equiflux-emoji-card-top { display: flex; gap: 14px; padding: 16px; align-items: center; }

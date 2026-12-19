@@ -9,7 +9,11 @@ import definePlugin, { Devs, OptionType } from "../utils/types";
 import { SelectedChannelStore, UserStore } from "../webpack/common";
 
 const settings = definePluginSettings({
-    volume: { description: "Volume (0 to 1)", type: OptionType.NUMBER, default: 0.5 },
+    volume: {
+        description: "Volume",
+        type: OptionType.SELECT,
+        options: [0.1, 0.25, 0.5, 0.75, 1].map(v => ({ label: `${v * 100}%`, value: v, default: v === 0.5 })),
+    },
     onlyCurrentChannel: { description: "Only boom for the channel you have open", type: OptionType.BOOLEAN, default: true },
     ignoreSelf: { description: "Don't boom for your own messages", type: OptionType.BOOLEAN, default: false },
     triggerWhenUnfocused: { description: "Boom even when Fluxer isn't focused", type: OptionType.BOOLEAN, default: true },
@@ -21,6 +25,8 @@ let ctx: AudioContext | null = null;
 /** A deep "vine boom", made on the spot so no sound file is downloaded */
 function boom() {
     ctx ??= new AudioContext();
+    // Chromium can start audio "suspended" until the page has been interacted with
+    if (ctx.state === "suspended") void ctx.resume();
     const t = ctx.currentTime, vol = Math.max(0, Math.min(1, settings.store.volume ?? 0.5));
     const osc = ctx.createOscillator(), gain = ctx.createGain();
     osc.type = "sine";
