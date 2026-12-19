@@ -199,7 +199,6 @@ ${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: ${accentG
     background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.6)} !important; box-shadow: ${LIQUID}, 0 4px 16px ${rgba(A, 0.35)} !important; }
 .equiflux-primary, .equiflux-tab-selected { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.55)} !important; }
 .equiflux-switch { box-shadow: ${LIQUID} !important; }
-.equiflux-switch-on { background: ${accentGlass(A, 1.3)} !important; }
 .equiflux-range input, input[type="range"] { accent-color: ${hex(A)}; }
 .equiflux-color, .equiflux-theme-swatch { border-radius: 8px !important; box-shadow: ${LIQUID}, 0 0 0 1px ${W(0.2)} !important; }
 .equiflux-input, .equiflux-search { background: ${glass(0.08, 0.03, 0.06)} !important; border: 1px solid ${W(0.16)} !important; border-radius: 12px !important; }
