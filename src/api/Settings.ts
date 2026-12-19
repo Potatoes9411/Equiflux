@@ -27,6 +27,8 @@ export interface SettingsData {
     enabledThemes: string[];
     /** Themes the user added: pasted CSS or a .css file */
     customThemes: { id: string; name: string; css: string; }[];
+    /** Per theme: the colours and options the user changed */
+    themeOptions: Record<string, Record<string, any>>;
 }
 
 const defaults: SettingsData = {
@@ -36,6 +38,7 @@ const defaults: SettingsData = {
     plugins: {},
     enabledThemes: [],
     customThemes: [],
+    themeOptions: {},
 };
 
 // Capture storage now: we run before Fluxer's code, which might not leave localStorage reachable later.

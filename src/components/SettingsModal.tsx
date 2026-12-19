@@ -7,7 +7,7 @@ import { isPluginEnabled, plugins, pluginsWithRestartPending, setPluginEnabled }
 import { Settings, useSettings } from "../api/Settings";
 import { OptionType, Plugin, PluginSettingDef } from "../utils/types";
 import { React, ReactDOMClient } from "../webpack/common";
-import { allThemes, builtInThemes, setThemeEnabled } from "../themes";
+import { allThemes, builtInThemes, optionValues, setThemeEnabled, setThemeOptions, themeOptions } from "../themes";
 
 type Tab = "plugins" | "themes" | "css" | "about";
 
@@ -199,6 +199,42 @@ function UpdateSection() {
     );
 }
 
+function ThemeOptions({ theme }: { theme: any; }) {
+    const opts = themeOptions(theme);
+    const values = optionValues(theme);
+    if (!opts.length) return null;
+    const set = (id: string, v: any) => setThemeOptions(theme.id, { [id]: v });
+    return (
+        <div className="equiflux-theme-options">
+            {theme.presets?.length > 0 && (
+                <div className="equiflux-theme-presets">
+                    {theme.presets.map((p: any) => (
+                        <button key={p.name} type="button" className="equiflux-button-small" onClick={() => setThemeOptions(theme.id, p.values)}>
+                            <span className="equiflux-theme-swatch" style={{ background: p.values.accent }} />{p.name}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {opts.map(o => (
+                <label key={o.id} className="equiflux-setting equiflux-setting-inline">
+                    <span className="equiflux-setting-label">{o.label}</span>
+                    {o.type === "color" && <input type="color" className="equiflux-color" value={values[o.id]} onChange={e => set(o.id, e.currentTarget.value)} />}
+                    {o.type === "boolean" && <Switch checked={!!values[o.id]} label={o.label} onChange={v => set(o.id, v)} />}
+                    {o.type === "range" && (
+                        <span className="equiflux-range">
+                            <input type="range" min={o.min} max={o.max} value={values[o.id]} onChange={e => set(o.id, Number(e.currentTarget.value))} />
+                            <span>{values[o.id]}%</span>
+                        </span>
+                    )}
+                </label>
+            ))}
+            <div className="equiflux-update-buttons">
+                <button type="button" onClick={() => setThemeOptions(theme.id, null)}>Reset to defaults</button>
+            </div>
+        </div>
+    );
+}
+
 export function ThemesTab() {
     useSettings();
     const [name, setName] = React.useState("");
@@ -246,6 +282,7 @@ export function ThemesTab() {
                     </div>
                     {t.description && <p className="equiflux-card-desc">{t.description}</p>}
                     {t.author && <p className="equiflux-card-authors">By {t.author}</p>}
+                    {enabled.has(t.id) && <ThemeOptions theme={t} />}
                 </div>
             ))}
             <div className="equiflux-card">

@@ -128,3 +128,10 @@
 .equiflux-button-small { padding: 2px 10px; font-size: 12px; margin-left: 6px; }
 
 .equiflux-theme-css { display: block; width: 100%; box-sizing: border-box; min-height: 140px; margin-top: 8px; resize: vertical; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; }
+
+.equiflux-theme-options { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--background-modifier-accent, rgba(255,255,255,.1)); display: flex; flex-direction: column; gap: 8px; }
+.equiflux-theme-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.equiflux-theme-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.equiflux-color { width: 44px; height: 28px; padding: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: none; cursor: pointer; }
+.equiflux-range { display: inline-flex; align-items: center; gap: 8px; }
+.equiflux-range span { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }

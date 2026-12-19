@@ -7,53 +7,148 @@
 
 import type { Theme } from "./index";
 
-const ACCENT = "#E11D48";
+type Rgb = [number, number, number];
+const rgb = (hex: string): Rgb => {
+    const h = /^#?([\da-f]{6})$/i.exec(hex.trim())?.[1] ?? "e11d48";
+    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+};
+const rgba = (c: Rgb, a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${+a.toFixed(3)})`;
+const mix = (c: Rgb, to: Rgb, t: number): Rgb => c.map((v, i) => Math.round(v + (to[i] - v) * t)) as Rgb;
+const hex = (c: Rgb) => "#" + c.map(v => v.toString(16).padStart(2, "0")).join("");
+function hue([r, g, b]: Rgb) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+    if (!d) return 0;
+    const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+}
+const WHITE: Rgb = [255, 255, 255], BLACK: Rgb = [0, 0, 0];
+/** The nebula artwork is crimson; hue-rotating it by this much recolours it to the chosen accent */
+const NEBULA_HUE = hue(rgb("#E11D48"));
 
-// Fluxer's colour variables, re-pointed at the crimson palette. Surfaces are glass over the backdrop.
-const css = `
+const options = [
+    { id: "accent", label: "Accent colour", type: "color", default: "#E11D48" },
+    { id: "base", label: "Background colour", type: "color", default: "#12070A" },
+    { id: "panel", label: "Panel colour", type: "color", default: "#101418" },
+    { id: "text", label: "Text colour", type: "color", default: "#F5F5F7" },
+    { id: "link", label: "Link colour", type: "color", default: "#FDA4AF" },
+    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 30, max: 100, default: 40 },
+    { id: "nebulaOpacity", label: "Nebula brightness", type: "range", min: 0, max: 100, default: 82 },
+    { id: "tintNebula", label: "Tint the nebula to the accent colour", type: "boolean", default: true },
+    { id: "stars", label: "Twinkling stars", type: "boolean", default: true },
+    { id: "shootingStars", label: "Shooting stars", type: "boolean", default: true },
+    { id: "greenRims", label: "Green edge on menus and popups (as in DLSS 5 SUITE)", type: "boolean", default: true },
+] as const;
+
+/** Atmospheres from DLSS 5 SUITE, as one-click colour sets */
+const presets = [
+    { name: "Eclipse Crimson", values: { accent: "#E11D48", base: "#12070A", panel: "#101418", link: "#FDA4AF" } },
+    { name: "Neon Emerald", values: { accent: "#35D22B", base: "#080D0A", panel: "#0B110D", link: "#86EFAC" } },
+    { name: "Deep Astral", values: { accent: "#60A5FA", base: "#070B14", panel: "#0B1220", link: "#93C5FD" } },
+];
+
+const W = (a: number) => `rgba(255, 255, 255, ${a})`;
+/** DLSS 5 SUITE's glass: a 135deg white gradient bright -> darker -> brighter */
+const glass = (a: number, b: number, c: number) => `linear-gradient(135deg, ${W(a)}, ${W(b)} 50%, ${W(c)})`;
+const M = (name: string) => `[class*="${name}___"]`;
+
+// DLSS 5 SUITE is neutral white glass: the accent shows only on toggles, sliders, scrollbars and progress.
+// Values are from its App.axaml / MainWindow.axaml, described by the session that built it.
+function css(o: Record<string, any>) {
+    const A = rgb(o.accent), B = rgb(o.base), P = rgb(o.panel), T = rgb(o.text);
+    const op = Math.max(0.3, Math.min(1, (o.panelOpacity ?? 40) / 100));
+    // Panels that float over other content (user area, popouts, menus) are solid, so nothing shows through
+    const solid = hex(mix(P, B, 0.3));
+    const shift = o.tintNebula ? hue(A) - NEBULA_HUE : 0;
+    const rim = o.greenRims ? "rgba(0, 255, 136, .27)" : W(0.16);
+    return `
 :root, .theme-dark, html, body {
-    --brand-primary: ${ACCENT} !important;
-    --brand-primary-light: #F43F5E !important;
-    --brand-primary-fill: ${ACCENT} !important;
+    --brand-primary: ${hex(A)} !important;
+    --brand-primary-light: ${hex(mix(A, WHITE, 0.18))} !important;
+    --brand-primary-fill: ${rgba(A, 0.863)} !important;
     --brand-primary-foreground: #FFFFFF !important;
     --text-on-brand-primary: #FFFFFF !important;
-    --text-link: #FDA4AF !important;
-    --text-primary: #F5F5F7 !important;
-    --text-chat: #F5F5F7 !important;
+    --text-link: ${o.link} !important;
+    --text-primary: ${hex(T)} !important;
+    --text-chat: ${hex(mix(T, WHITE, 0))} !important;
     --text-secondary: #CBD5E1 !important;
     --text-primary-muted: #A3AEC0 !important;
     --text-tertiary: #94A3B8 !important;
-    --background-primary: rgba(16, 11, 14, .55) !important;
-    --background-secondary: rgba(16, 11, 14, .62) !important;
-    --background-secondary-alt: rgba(20, 14, 18, .70) !important;
-    --background-secondary-lighter: rgba(255, 255, 255, .06) !important;
-    --background-tertiary: rgba(13, 7, 9, .72) !important;
-    --background-header-secondary: rgba(16, 11, 14, .50) !important;
-    --background-modifier-hover: rgba(255, 255, 255, .07) !important;
-    --background-modifier-selected: rgba(225, 29, 72, .22) !important;
-    --background-modifier-accent: rgba(255, 255, 255, .09) !important;
-    --surface-interactive-hover-bg: rgba(255, 255, 255, .08) !important;
-    --form-surface-background: rgba(255, 255, 255, .08) !important;
-    --settings-surface-background: rgba(16, 11, 14, .80) !important;
-    --border-color: rgba(255, 255, 255, .12) !important;
-    --settings-border-color: rgba(255, 255, 255, .12) !important;
-    --user-area-divider-color: rgba(255, 255, 255, .08) !important;
+    --background-primary: ${rgba(P, op)} !important;
+    --background-secondary: ${rgba(P, Math.min(1, op + 0.08))} !important;
+    --background-secondary-alt: ${solid} !important;
+    --background-secondary-lighter: ${W(0.063)} !important;
+    --background-tertiary: ${rgba(mix(P, BLACK, 0.25), Math.min(1, op + 0.15))} !important;
+    --background-header-secondary: ${W(0.06)} !important;
+    --background-modifier-hover: ${W(0.07)} !important;
+    --background-modifier-selected: ${W(0.17)} !important;
+    --background-modifier-accent: ${W(0.12)} !important;
+    --surface-interactive-hover-bg: ${W(0.07)} !important;
+    --form-surface-background: ${W(0.063)} !important;
+    --settings-surface-background: ${solid} !important;
+    --border-color: ${W(0.15)} !important;
+    --settings-border-color: ${W(0.15)} !important;
+    --user-area-divider-color: ${W(0.08)} !important;
+    --font-primary: "Segoe UI", Inter, "SF Pro Display", system-ui, sans-serif;
 }
-html, body, #root { background: #12070A !important; }
+html, body { background: ${hex(B)} !important; font-family: "Segoe UI", Inter, "SF Pro Display", system-ui, sans-serif; }
 #root { position: relative; z-index: 1; background: transparent !important; }
-::selection { background: rgba(225, 29, 72, .45); }
+::selection { background: ${rgba(A, 0.45)}; }
 
-#equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #12070A; }
+/* Buttons: white glass with a gradient rim and a 1px top highlight, not accent-coloured */
+${M("Button.module__button")} { border-radius: 12px !important; transition: transform .15s ease-out, background .15s, border-color .15s !important; }
+${M("Button.module__button")}:hover:not(:disabled) { transform: scale(1.025); }
+${M("Button.module__button")}:active:not(:disabled) { transform: scale(.97); }
+${M("Button.module__primary")} {
+    background: ${glass(0.27, 0.11, 0.19)} !important; border-color: ${W(0.3)} !important; color: #F5F5F7 !important; font-weight: 700;
+    box-shadow: inset 0 1px 0 ${W(0.16)}, 0 4px 14px rgba(0,0,0,.25) !important; }
+${M("Button.module__primary")}:hover:not(:disabled) { background: ${glass(0.38, 0.16, 0.27)} !important; transform: scale(1.03); }
+${M("Button.module__secondary")} { background: linear-gradient(135deg, ${W(0.145)}, ${W(0.063)}) !important; border-color: ${W(0.19)} !important; color: #F5F5F7 !important; }
+${M("Button.module__secondary")}:hover:not(:disabled) { background: linear-gradient(135deg, ${W(0.22)}, ${W(0.11)}) !important; border-color: ${W(0.31)} !important; }
+${M("Button.module__danger")} { background: linear-gradient(135deg, rgba(255,69,58,.25), rgba(255,69,58,.094)) !important; border-color: rgba(255,69,58,.38) !important; color: #FF6B6B !important; }
+${M("Button.module__danger")}:hover:not(:disabled) { background: linear-gradient(135deg, rgba(255,69,58,.38), rgba(255,69,58,.145)) !important; color: #fff !important; }
+
+/* Tabs: the active one is a white glass pill */
+${M("Tabs.module__tab")} { border-radius: 16px !important; color: #8E8E93; font-weight: 700; }
+${M("Tabs.module__tab")}:hover { color: #F5F5F7; }
+${M("Tabs.module__selected")} { background: linear-gradient(135deg, ${W(0.27)}, ${W(0.125)}) !important; color: #fff !important; }
+
+/* Inputs */
+${M("FormInput.module__input")} { background: rgba(0,0,0,.18) !important; border: 1px solid ${W(0.125)} !important; border-radius: 12px !important; }
+${M("FormInput.module__input")}:focus { border-color: ${W(0.27)} !important; }
+
+/* Floating surfaces: dark glass, gradient rim, deep shadow (solid so nothing bleeds through) */
+${M("Modal.module__surface")}, ${M("ContextMenu.module__menu")}, [role="menu"], [role="dialog"] > div:first-child {
+    background: linear-gradient(135deg, ${rgba(mix(P, WHITE, 0.03), 0.97)}, ${rgba(mix(P, BLACK, 0.3), 0.99)}) !important;
+    border: 1.5px solid ${W(0.14)}; border-image: linear-gradient(135deg, ${W(0.33)}, ${W(0.09)} 50%, ${rim}) 1;
+    box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 1px 0 ${W(0.16)} !important; }
+${M("Modal.module__surface")} { border-image: none; border-radius: 24px !important; }
+${M("ContextMenu.module__item")} { border-radius: 10px !important; transition: background .15s, transform .15s; }
+${M("ContextMenu.module__item")}:hover { background: ${o.greenRims ? "rgba(0,255,136,.15)" : W(0.145)} !important; transform: translateX(3px); }
+${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; border: 1px solid ${W(0.15)}; border-radius: 10px !important; font-weight: 600; }
+
+/* Scrollbars: thin accent thumb, brighter on hover */
+::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: ${rgba(A, 0.471)} !important; border-radius: 4px; border: 1px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: ${rgba(A, 0.863)} !important; }
+::-webkit-scrollbar-track:hover { background: ${rgba(A, 0.11)}; }
+
+#equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: ${hex(B)}; }
 #equiflux-eclipse > * { position: absolute; inset: -3%; background-size: cover; background-position: center; will-change: opacity; }
-#equiflux-eclipse .nebula { opacity: .82; }
-#equiflux-eclipse .stars { opacity: .6; }
-#equiflux-eclipse .vignette { inset: 0; background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(15, 2, 6, .55) 100%); }
-#equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .09); }
+#equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg); }
+#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${o.stars ? "" : "display: none;"} }
+#equiflux-eclipse .vignette { inset: 0; background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, ${rgba(mix(B, BLACK, 0.2), 0.333)} 100%); }
+#equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .094); }
+#equiflux-eclipse .rim { inset: 0; border: 1px solid transparent; border-radius: 0;
+    background: linear-gradient(135deg, ${W(0.11)}, ${W(0.03)} 50%, ${W(0.08)}) border-box;
+    -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 #equiflux-eclipse .shooter { inset: auto; top: 0; left: 0; width: 150px; height: 2px; border-radius: 1px; opacity: 0;
+    ${o.shootingStars ? "" : "display: none;"}
     transform-origin: 100% 50%;
-    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,228,236,.2) 55%, rgba(255,255,255,.8) 93%, #fff 100%);
-    filter: drop-shadow(0 0 4px rgba(255, 59, 107, .8)); }
+    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(223,255,232,.2) 55%, rgba(255,255,255,.8) 93%, #fff 100%); }
 `;
+}
 
 let root: HTMLElement | null = null;
 let frame = 0;
@@ -62,8 +157,10 @@ export const eclipseCrimson: Theme = {
     id: "eclipse-crimson",
     name: "Eclipse Crimson",
     author: "Potatoes9411",
-    description: "Dark crimson nebula with twinkling stars and shooting stars, from DLSS 5 SUITE and CrimsonCapture.",
+    description: "Dark nebula with twinkling stars and shooting stars, from DLSS 5 SUITE and CrimsonCapture. Every colour can be changed.",
     css,
+    options: options as any,
+    presets,
 
     start(asset) {
         root = document.createElement("div");
@@ -80,6 +177,7 @@ export const eclipseCrimson: Theme = {
         const shooters = [0, 1, 2].map(() => layer("shooter"));
         layer("vignette");
         layer("diffusion");
+        layer("rim");
         document.body.prepend(root);
 
         // Twinkle: three plates on periods that share no factor, so their peaks never line up
@@ -90,13 +188,20 @@ export const eclipseCrimson: Theme = {
         let last = 0, lastTwinkle = 0;
         const tick = () => {
             frame = requestAnimationFrame(tick);
-            if (document.hidden) return;
+            // Like DLSS 5 SUITE: nothing moves while the window isn't the one being looked at
+            if (document.hidden || !document.hasFocus()) return;
             const t = (performance.now() - t0) / 1000;
             const step = Math.min(Math.max(t - last, 0), 0.25);
             last = t;
             if (t - lastTwinkle > 0.05) {
                 lastTwinkle = t;
-                stars.forEach((s, i) => { s.style.opacity = String(0.58 + 0.42 * Math.sin(2 * Math.PI * t / plan[i][0] + plan[i][1])); });
+                // Parallax: each plate drifts against the chat as it scrolls, the nearest fastest
+                const scroller = document.querySelector('[data-flx="channel.messages.scroller"]') as HTMLElement | null;
+                const top = scroller ? scroller.scrollTop - scroller.scrollHeight : 0;
+                stars.forEach((s, i) => {
+                    s.style.opacity = String(0.58 + 0.42 * Math.sin(2 * Math.PI * t / plan[i][0] + plan[i][1]));
+                    s.style.transform = `scale(1.06) translateY(${((top * [0.03, 0.05, 0.07][i]) % 400).toFixed(1)}px)`;
+                });
             }
             const w = Math.max(400, innerWidth), h = Math.max(300, innerHeight);
             shooters.forEach((s, i) => {
