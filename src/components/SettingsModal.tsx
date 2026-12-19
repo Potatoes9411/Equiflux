@@ -4,7 +4,7 @@
  */
 
 import { isPluginEnabled, plugins, pluginsWithRestartPending, setPluginEnabled } from "../api/PluginManager";
-import { Settings, useSettings } from "../api/Settings";
+import { hasUnsavedChanges, onSaveStateChange, saveNow, Settings, useSettings } from "../api/Settings";
 import { OptionType, Plugin, PluginSettingDef } from "../utils/types";
 import { React, ReactDOMClient } from "../webpack/common";
 import { allThemes, builtInThemes, optionValues, setThemeEnabled, setThemeOptions, themeOptions } from "../themes";
@@ -127,6 +127,24 @@ function PluginCard({ plugin }: { plugin: Plugin; }) {
     );
 }
 
+/** "Save changes": changes save on their own a moment after you make them; this saves straight away and shows the state */
+export function SaveBar() {
+    const [unsaved, setUnsavedState] = React.useState(hasUnsavedChanges());
+    const [status, setStatus] = React.useState<"idle" | "saving" | "saved" | "error">("idle");
+    React.useEffect(() => onSaveStateChange(setUnsavedState), []);
+    const click = () => {
+        setStatus("saving");
+        saveNow().then(() => { setStatus("saved"); setTimeout(() => setStatus("idle"), 2000); }, () => setStatus("error"));
+    };
+    const text = status === "error" ? "Couldn't save. Try again." : status === "saving" ? "Saving..." : status === "saved" || !unsaved ? "All changes saved" : "Unsaved changes";
+    return (
+        <div className={"equiflux-savebar" + (unsaved ? " equiflux-savebar-dirty" : "")}>
+            <span>{text}</span>
+            <button className="equiflux-button equiflux-primary" onClick={click} disabled={status === "saving"}>Save changes</button>
+        </div>
+    );
+}
+
 export function PluginsTab() {
     usePluginChanges();
     const [query, setQuery] = React.useState("");
@@ -138,6 +156,7 @@ export function PluginsTab() {
 
     return (
         <>
+            <SaveBar />
             <div className="equiflux-plugins-top">
                 <input className="equiflux-input equiflux-search" placeholder="Search plugins" value={query} onChange={e => setQuery(e.currentTarget.value)} autoFocus />
                 <button type="button" className="equiflux-button" title="Reload Fluxer so plugin changes apply" onClick={() => location.reload()}>Reload</button>
@@ -158,6 +177,7 @@ export function PluginsTab() {
 export function CssTab() {
     return (
         <>
+            <SaveBar />
             <label className="equiflux-setting equiflux-setting-inline">
                 <span className="equiflux-setting-label">Apply the CSS below</span>
                 <Switch checked={Settings.useQuickCss} onChange={v => Settings.useQuickCss = v} label="Apply QuickCSS" />
@@ -266,6 +286,7 @@ export function ThemesTab() {
 
     return (
         <>
+            <SaveBar />
             <p className="equiflux-card-desc">Themes change how all of Fluxer looks. You can switch on more than one; later ones win where they overlap.</p>
             {allThemes().map(t => (
                 <div key={t.id} className={"equiflux-card" + (enabled.has(t.id) ? " equiflux-card-enabled" : "")}>

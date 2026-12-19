@@ -135,3 +135,11 @@
 .equiflux-color { width: 44px; height: 28px; padding: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; background: none; cursor: pointer; }
 .equiflux-range { display: inline-flex; align-items: center; gap: 8px; }
 .equiflux-range span { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Save changes bar: sticks to the top of the page while you scroll */
+.equiflux-savebar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px; padding: 8px 12px; border-radius: 10px; background: var(--background-secondary-alt, #1e1f22);
+    border: 1px solid rgba(255,255,255,.08); color: var(--text-secondary, #b5bac1); font-size: 14px; }
+.equiflux-savebar-dirty { border-color: var(--brand-primary, #a855f7); color: var(--text-primary, #fff); }
+.equiflux-savebar button { padding: 6px 14px; border-radius: 8px; border: none; cursor: pointer; background: var(--brand-primary, #a855f7); color: #fff; font-weight: 600; }
+.equiflux-savebar button:disabled { opacity: .6; cursor: default; }

@@ -62,13 +62,36 @@ type Listener = (path: string, value: any) => void;
 const listeners = new Set<Listener>();
 
 let saveTimeout: number | undefined;
+let unsaved = false;
+const saveListeners = new Set<(unsaved: boolean) => void>();
+function setUnsaved(v: boolean) {
+    if (unsaved === v) return;
+    unsaved = v;
+    saveListeners.forEach(l => l(v));
+}
 function save() {
+    setUnsaved(true);
     clearTimeout(saveTimeout);
-    saveTimeout = window.setTimeout(() => {
-        const json = JSON.stringify(data);
+    saveTimeout = window.setTimeout(() => void saveNow(), 100);
+}
+
+/** Write settings to disk right away (the "Save changes" button) */
+export async function saveNow() {
+    clearTimeout(saveTimeout);
+    const json = JSON.stringify(data);
+    try {
         storage.setItem(STORAGE_KEY, json);
-        native?.setSettings?.(json).catch(err => logger.error("Failed to save settings", err));
-    }, 100);
+        await native?.setSettings?.(json);
+        setUnsaved(false);
+    } catch (err) {
+        logger.error("Failed to save settings", err);
+        throw err;
+    }
+}
+export const hasUnsavedChanges = () => unsaved;
+export function onSaveStateChange(listener: (unsaved: boolean) => void) {
+    saveListeners.add(listener);
+    return () => void saveListeners.delete(listener);
 }
 
 function makeProxy(target: any, path: string): any {
