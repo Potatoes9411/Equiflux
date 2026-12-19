@@ -30,6 +30,9 @@ import messageNotifier from "./messageNotifier";
 import noDevtoolsWarning from "./noDevtoolsWarning";
 import reverseImageSearch from "./reverseImageSearch";
 import textReplace from "./textReplace";
+import alwaysAnimate from "./alwaysAnimate";
+import noTypingAnimation from "./noTypingAnimation";
+import snowfall from "./snowfall";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -51,6 +54,9 @@ const list: Plugin[] = [
     noDevtoolsWarning,
     reverseImageSearch,
     textReplace,
+    alwaysAnimate,
+    noTypingAnimation,
+    snowfall,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,
