@@ -110,6 +110,8 @@ export default definePlugin({
         });
         updatePoll = setInterval(checkUpdateReady, 60_000);
         setTimeout(checkUpdateReady, 20_000);
+        // "Check now" in settings: show the restart popup straight away
+        window.addEventListener("equiflux-update-checked", checkUpdateReady);
         unlisten = addSettingsListener(path => {
             if (path === "quickCss" || path === "useQuickCss") applyQuickCss();
         });
@@ -119,6 +121,7 @@ export default definePlugin({
         window.removeEventListener("keydown", onKeyDown, true);
         unlisten?.();
         clearInterval(updatePoll);
+        window.removeEventListener("equiflux-update-checked", checkUpdateReady);
         document.getElementById("equiflux-update-banner")?.remove();
         headerObserver?.disconnect();
         clearInterval(bannerTimer);

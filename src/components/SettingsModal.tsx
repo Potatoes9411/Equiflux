@@ -196,7 +196,7 @@ function UpdateSection() {
             </label>
             <p>{text[state.status] ?? state.status}</p>
             <div className="equiflux-update-buttons">
-            <button onClick={() => { setState({ ...state, status: "checking" }); native.checkUpdate().then(setState); }} disabled={state.status === "checking"}>Check now</button>
+            <button onClick={() => { setState({ ...state, status: "checking" }); native.checkUpdate().then((st: any) => { setState(st); window.dispatchEvent(new Event("equiflux-update-checked")); }); }} disabled={state.status === "checking"}>Check now</button>
             {state.status === "ready" && <button className="equiflux-primary" onClick={() => native.relaunch()}>Restart now</button>}
             </div>
         </div>

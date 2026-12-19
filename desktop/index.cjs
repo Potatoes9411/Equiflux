@@ -250,7 +250,8 @@ function autoUpdateEnabled() {
 app.whenReady().then(() => setTimeout(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 15_000));
 // Every 5 minutes: one small request for update.json; files are only downloaded when there's a new version
 setInterval(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 5 * 60 * 1000).unref();
-ipcMain.handle("equiflux:checkUpdate", () => checkForUpdate());
+// Same shape as updateState (with repo), or the settings page thinks updates are off after a manual check
+ipcMain.handle("equiflux:checkUpdate", async () => ({ ...(await checkForUpdate()), ...updateState, repo: REPO.includes("/") ? REPO : null }));
 // One-time "just updated" notice: a marker file, read once then deleted
 ipcMain.handle("equiflux:takeUpdatedMarker", () => {
     const f = path.join(__dirname, "update_completed.txt");
