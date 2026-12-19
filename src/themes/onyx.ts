@@ -53,7 +53,8 @@ function css(o: Record<string, any>) {
     --background-modifier-selected: ${rgba(A, 0.22)} !important;
     --composer-surface-color: #050507 !important;
 }
-html, body, #root { background: #000 !important; }
+html, body { background: #000 !important; }
+#root { background: transparent !important; }
 ${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
 ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: transparent !important; }
 #root { position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
