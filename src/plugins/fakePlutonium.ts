@@ -10,9 +10,16 @@
 import { definePluginSettings } from "../api/Settings";
 import definePlugin, { Devs, OptionType } from "../utils/types";
 import { ChannelStore, GuildStore, MessageStore, SelectedChannelStore } from "../webpack/common";
-import { findByCodeLazy, findByPropsLazy } from "../webpack/webpack";
+import { findByCodeLazy, findStoreLazy } from "../webpack/webpack";
 
-const EmojiStore: { getEmojiById(id: string): any; } = findByPropsLazy("getGuildEmoji", "getEmojiById");
+const EmojiStore: { getEmojiById(id: string): any; } = findStoreLazy("getGuildEmoji", "getEmojiById");
+/** The emoji's details if you're in its community; never throws, so a lookup problem can't break rendering */
+function knownEmoji(id: string): any {
+    try {
+        const f = EmojiStore.getEmojiById;
+        return typeof f === "function" ? f.call(EmojiStore, id) : undefined;
+    } catch { return undefined; }
+}
 
 const getEmojiURL: (opts: { id: string; animated?: boolean; }) => string = findByCodeLazy("isAnimatable", ".webp");
 
@@ -112,7 +119,7 @@ function previewsToEmoji(m: Element) {
     const row = document.createElement("div");
     row.className = "equiflux-fake-emoji-row";
     for (const id of ids) {
-        const known = EmojiStore.getEmojiById?.(id);
+        const known = knownEmoji(id);
         const img = document.createElement("img");
         img.src = src.get(id) ?? getEmojiURL({ id, animated: !!known?.animated });
         img.className = "equiflux-fake-emoji equiflux-fake-emoji-jumbo";
@@ -128,7 +135,7 @@ let card: HTMLElement | null = null;
 function closeCard() { card?.remove(); card = null; }
 function openCard(target: HTMLElement, id: string) {
     closeCard();
-    const known = EmojiStore.getEmojiById?.(id);
+    const known = knownEmoji(id);
     const guild = known?.guildId ? GuildStore.getGuild(known.guildId) : null;
     const name = known?.name ?? target.querySelector("img")?.alt?.replace(/:/g, "") ?? (target as HTMLImageElement).alt?.replace(/:/g, "") ?? "emoji";
     card = document.createElement("div");
