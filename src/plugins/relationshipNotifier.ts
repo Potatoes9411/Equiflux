@@ -9,9 +9,10 @@ import { definePluginSettings } from "../api/Settings";
 import { showToast } from "../api/Toasts";
 import definePlugin, { Devs, OptionType } from "../utils/types";
 import { ChannelStore, GuildStore, UserStore } from "../webpack/common";
-import { findByPropsLazy } from "../webpack/webpack";
+import { findStoreLazy } from "../webpack/webpack";
 
-const Relationships: { getRelationship(id: string): any; } = findByPropsLazy("getRelationship", "getRelationships");
+// A MobX class store: its methods live on the prototype, which findByProps doesn't see
+const Relationships: { getRelationship(id: string): any; } = findStoreLazy("getRelationship", "getRelationships");
 
 const settings = definePluginSettings({
     friends: { description: "Notify when a friend removes you", type: OptionType.BOOLEAN, default: true },
@@ -49,7 +50,8 @@ function intercept(type: string, data: any) {
     switch (type) {
         case "RELATIONSHIP_REMOVE": {
             const id: string = data?.id;
-            const rel = id && Relationships.getRelationship(id);
+            let rel: any;
+            try { rel = id && Relationships.getRelationship(id); } catch (e) { console.warn("[Equiflux] RelationshipNotifier:", e); }
             if (!rel || byMe(id)) return;
             if (rel.type === 1 && settings.store.friends) notify(`${userName(rel.userId ?? id)} removed you as a friend.`);
             else if (rel.type === 3 && settings.store.friendRequests) notify(`${userName(rel.userId ?? id)} cancelled their friend request.`);

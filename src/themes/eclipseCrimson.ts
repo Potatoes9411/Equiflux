@@ -22,6 +22,11 @@ function hue([r, g, b]: Rgb) {
     const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return (h * 60 + 360) % 360;
 }
+/** HSL saturation, 0..1 */
+function sat([r, g, b]: Rgb) {
+    const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2;
+    return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+}
 const WHITE: Rgb = [255, 255, 255], BLACK: Rgb = [0, 0, 0];
 /** The nebula artwork is crimson; hue-rotating it by this much recolours it to the chosen accent */
 const NEBULA_HUE = hue(rgb("#E11D48"));
@@ -44,6 +49,7 @@ const options = [
 const presets = [
     { name: "Eclipse Crimson", values: { accent: "#E11D48", base: "#12070A", panel: "#101418", link: "#FDA4AF" } },
     { name: "Neon Emerald", values: { accent: "#35D22B", base: "#080D0A", panel: "#0B110D", link: "#86EFAC" } },
+    { name: "Black Onyx", values: { accent: "#E5E7EB", base: "#050506", panel: "#0E0E10", link: "#D4D4D8", tintNebula: true, nebulaOpacity: 45 } },
     { name: "Deep Astral", values: { accent: "#60A5FA", base: "#070B14", panel: "#0B1220", link: "#93C5FD" } },
 ];
 
@@ -51,6 +57,8 @@ const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 /** DLSS 5 SUITE's glass: a 135deg white gradient bright -> darker -> brighter */
 const glass = (a: number, b: number, c: number) => `linear-gradient(135deg, ${W(a)}, ${W(b)} 50%, ${W(c)})`;
 const M = (name: string) => `[class*="${name}___"]`;
+/** Only full-size text buttons: icon, square and compact ones keep Fluxer's own shape */
+const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):not(${M("Button.module__compact")}):not(${M("Button.module__superCompact")}):not(${M("Button.module__ghost")})`;
 
 // DLSS 5 SUITE is neutral white glass: the accent shows only on toggles, sliders, scrollbars and progress.
 // Values are from its App.axaml / MainWindow.axaml, described by the session that built it.
@@ -96,17 +104,15 @@ html, body { background: ${hex(B)} !important; font-family: "Segoe UI", Inter, "
 ::selection { background: ${rgba(A, 0.45)}; }
 
 /* Buttons: white glass with a gradient rim and a 1px top highlight, not accent-coloured */
-${M("Button.module__button")} { border-radius: 12px !important; transition: transform .15s ease-out, background .15s, border-color .15s !important; }
-${M("Button.module__button")}:hover:not(:disabled) { transform: scale(1.025); }
-${M("Button.module__button")}:active:not(:disabled) { transform: scale(.97); }
-${M("Button.module__primary")} {
-    background: ${glass(0.27, 0.11, 0.19)} !important; border-color: ${W(0.3)} !important; color: #F5F5F7 !important; font-weight: 700;
+${BTN} { border-radius: 12px !important; }
+${BTN}${M("Button.module__primary")} {
+    background: ${glass(0.27, 0.11, 0.19)} !important; border-color: ${W(0.3)} !important; color: #F5F5F7 !important;
     box-shadow: inset 0 1px 0 ${W(0.16)}, 0 4px 14px rgba(0,0,0,.25) !important; }
-${M("Button.module__primary")}:hover:not(:disabled) { background: ${glass(0.38, 0.16, 0.27)} !important; transform: scale(1.03); }
-${M("Button.module__secondary")} { background: linear-gradient(135deg, ${W(0.145)}, ${W(0.063)}) !important; border-color: ${W(0.19)} !important; color: #F5F5F7 !important; }
-${M("Button.module__secondary")}:hover:not(:disabled) { background: linear-gradient(135deg, ${W(0.22)}, ${W(0.11)}) !important; border-color: ${W(0.31)} !important; }
-${M("Button.module__danger")} { background: linear-gradient(135deg, rgba(255,69,58,.25), rgba(255,69,58,.094)) !important; border-color: rgba(255,69,58,.38) !important; color: #FF6B6B !important; }
-${M("Button.module__danger")}:hover:not(:disabled) { background: linear-gradient(135deg, rgba(255,69,58,.38), rgba(255,69,58,.145)) !important; color: #fff !important; }
+${BTN}${M("Button.module__primary")}:hover:not(:disabled) { background: ${glass(0.38, 0.16, 0.27)} !important; }
+${BTN}${M("Button.module__secondary")} { background: linear-gradient(135deg, ${W(0.145)}, ${W(0.063)}) !important; border-color: ${W(0.19)} !important; color: #F5F5F7 !important; }
+${BTN}${M("Button.module__secondary")}:hover:not(:disabled) { background: linear-gradient(135deg, ${W(0.22)}, ${W(0.11)}) !important; border-color: ${W(0.31)} !important; }
+${BTN}${M("Button.module__danger")} { background: linear-gradient(135deg, rgba(255,69,58,.25), rgba(255,69,58,.094)) !important; border-color: rgba(255,69,58,.38) !important; color: #FF6B6B !important; }
+${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: linear-gradient(135deg, rgba(255,69,58,.38), rgba(255,69,58,.145)) !important; color: #fff !important; }
 
 /* Tabs: the active one is a white glass pill */
 ${M("Tabs.module__tab")} { border-radius: 16px !important; color: #8E8E93; font-weight: 700; }
@@ -118,13 +124,13 @@ ${M("FormInput.module__input")} { background: rgba(0,0,0,.18) !important; border
 ${M("FormInput.module__input")}:focus { border-color: ${W(0.27)} !important; }
 
 /* Floating surfaces: dark glass, gradient rim, deep shadow (solid so nothing bleeds through) */
-${M("Modal.module__surface")}, ${M("ContextMenu.module__menu")}, [role="menu"], [role="dialog"] > div:first-child {
+${M("Modal.module__surface")}, [role="menu"] {
     background: linear-gradient(135deg, ${rgba(mix(P, WHITE, 0.03), 0.97)}, ${rgba(mix(P, BLACK, 0.3), 0.99)}) !important;
     border: 1.5px solid ${W(0.14)}; border-image: linear-gradient(135deg, ${W(0.33)}, ${W(0.09)} 50%, ${rim}) 1;
     box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 1px 0 ${W(0.16)} !important; }
 ${M("Modal.module__surface")} { border-image: none; border-radius: 24px !important; }
 ${M("ContextMenu.module__item")} { border-radius: 10px !important; transition: background .15s, transform .15s; }
-${M("ContextMenu.module__item")}:hover { background: ${o.greenRims ? "rgba(0,255,136,.15)" : W(0.145)} !important; transform: translateX(3px); }
+${M("ContextMenu.module__item")}:hover { background: ${o.greenRims ? "rgba(0,255,136,.15)" : W(0.145)} !important; }
 ${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; border: 1px solid ${W(0.15)}; border-radius: 10px !important; font-weight: 600; }
 
 /* Scrollbars: thin accent thumb, brighter on hover */
@@ -136,7 +142,7 @@ ${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; bor
 
 #equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: ${hex(B)}; }
 #equiflux-eclipse > * { position: absolute; inset: -3%; background-size: cover; background-position: center; will-change: opacity; }
-#equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg); }
+#equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg)${o.tintNebula ? ` saturate(${Math.min(1, sat(A) / sat(rgb("#E11D48"))).toFixed(2)})` : ""}; }
 #equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${o.stars ? "" : "display: none;"} }
 #equiflux-eclipse .vignette { inset: 0; background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, ${rgba(mix(B, BLACK, 0.2), 0.333)} 100%); }
 #equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .094); }
