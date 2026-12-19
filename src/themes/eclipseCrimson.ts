@@ -167,7 +167,8 @@ ${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.modul
 
 /* Popups over the chat (mention/emoji/GIF lists, pickers, popouts): near-solid frosted glass so text under them can't show through */
 ${M("Autocomplete.module__container")}, ${M("AutocompleteGif.module__container")}, ${M("ExpressionPickerPopout.module__container")},
-${M("ExpressionPickerSheet.module__container")}, ${M("PopoverPopout.module__popout")}, ${M("EmojiPicker.module__container")} {
+${M("ExpressionPickerSheet.module__container")}, ${M("PopoverPopout.module__popout")}, ${M("EmojiPicker.module__container")},
+${M("UserProfilePopout.module__profilePopoutCard")}, ${M("UserProfileLoadingSkeleton.module__popout")} {
     background: ${rgba(mix(P, BLACK, 0.25), 0.94)} !important; border: 1px solid ${W(0.14)} !important; border-radius: 16px !important;
     box-shadow: 0 12px 40px rgba(0,0,0,.55), inset 0 1px 0 ${W(0.12)} !important; ${blur ? "backdrop-filter: blur(10px);" : ""} }
 ${M("AutocompleteItem.module__container")} { border-radius: 10px !important; }
