@@ -131,7 +131,21 @@ function shouldIgnore(message: any, channelId: string) {
     return ids(settings.store.ignoreChannels).includes(channelId);
 }
 
+// Edits and deletes arrive from every server; rebuilding the stylesheet on each one froze the app on busy
+// servers (long enough for Fluxer's connection to drop), so updates are batched and the lists are capped
+const MARK_MAX = 500;
+let styleTimer: ReturnType<typeof setTimeout> | undefined;
 function updateStyles() {
+    if (styleTimer) return;
+    styleTimer = setTimeout(() => { styleTimer = undefined; writeStyles(); }, 400);
+}
+function trim<K, V>(map: Map<K, V>, max: number) {
+    while (map.size > max) map.delete(map.keys().next().value!);
+}
+function writeStyles() {
+    // The oldest kept messages are let go properly, so they don't stay in chat without their red mark
+    while (deleted.size > MARK_MAX) removeDeleted(deleted.keys().next().value!);
+    trim(edits, MARK_MAX);
     if (!deleted.size && !edits.size) return removeStyle("messagelogger");
     const del = [...deleted.keys()].map(id => `[data-message-id="${escape(id)}"]`).join(",");
     const edited = [...edits.keys()].map(id => `[data-message-id="${escape(id)}"]`).join(",");
@@ -156,10 +170,8 @@ function intercept(type: string, data: any) {
         case "MESSAGE_DELETE": {
             logDeleted(data.id, data.channel_id);
             if (!markDeleted(data.channel_id, data.id)) {
-                logger.info(`Not keeping deleted message ${data.id}: not loaded or ignored`);
                 return;
             }
-            logger.info(`Kept deleted message ${data.id}`);
             updateStyles();
             return true;
         }
@@ -174,7 +186,10 @@ function intercept(type: string, data: any) {
             return;
         }
         case "MESSAGE_CREATE": {
-            if (data.id && typeof data.content === "string") knownContent.set(data.id, data.content);
+            if (data.id && typeof data.content === "string") {
+                knownContent.set(data.id, data.content);
+                if (knownContent.size > SEEN_MAX) knownContent.delete(knownContent.keys().next().value!);
+            }
             remember(data);
             return;
         }
@@ -186,11 +201,9 @@ function intercept(type: string, data: any) {
             const cached = seen.get(data.id);
             if (cached) remember({ ...cached, ...data, author: data.author ?? cached.author });
             if (previous == null || previous === data.content || shouldIgnore(old ?? data, data.channel_id)) {
-                logger.info(`Edit of ${data.id} not logged: ${previous == null ? "message wasn't loaded" : previous === data.content ? "text unchanged" : "ignored"}`);
                 return;
             }
             addEdit(data.id, previous);
-            logger.info(`Logged edit of ${data.id}`);
             return;
         }
     }
@@ -331,6 +344,8 @@ export default definePlugin({
 
     stop() {
         unintercept?.();
+        clearTimeout(styleTimer);
+        styleTimer = undefined;
         window.removeEventListener("keydown", onLogKey, true);
         seen.clear();
         deletedLog.length = 0;
