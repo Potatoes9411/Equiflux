@@ -7,8 +7,9 @@ import { isPluginEnabled, plugins, pluginsWithRestartPending, setPluginEnabled }
 import { Settings, useSettings } from "../api/Settings";
 import { OptionType, Plugin, PluginSettingDef } from "../utils/types";
 import { React, ReactDOMClient } from "../webpack/common";
+import { allThemes, builtInThemes, setThemeEnabled } from "../themes";
 
-type Tab = "plugins" | "css" | "about";
+type Tab = "plugins" | "themes" | "css" | "about";
 
 function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange(v: boolean): void; label: string; }) {
     return (
@@ -196,6 +197,69 @@ function UpdateSection() {
     );
 }
 
+export function ThemesTab() {
+    useSettings();
+    const [name, setName] = React.useState("");
+    const [css, setCss] = React.useState("");
+    const enabled = new Set(Settings.enabledThemes ?? []);
+    const builtIn = new Set(builtInThemes.map(t => t.id));
+
+    const add = (themeName: string, themeCss: string) => {
+        if (!themeCss.trim()) return;
+        const id = "custom-" + Date.now().toString(36);
+        Settings.customThemes = [...(Settings.customThemes ?? []), { id, name: themeName.trim() || "My theme", css: themeCss }];
+        setThemeEnabled(id, true);
+        setName(""); setCss("");
+    };
+    const loadFile = () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".css,text/css";
+        input.onchange = async () => {
+            const f = input.files?.[0];
+            if (f) add(f.name.replace(/\.css$/i, "").replace(/\.theme$/i, ""), await f.text());
+        };
+        input.click();
+    };
+
+    return (
+        <>
+            <p className="equiflux-card-desc">Themes change how all of Fluxer looks. You can switch on more than one; later ones win where they overlap.</p>
+            {allThemes().map(t => (
+                <div key={t.id} className={"equiflux-card" + (enabled.has(t.id) ? " equiflux-card-enabled" : "")}>
+                    <div className="equiflux-card-header">
+                        <div className="equiflux-card-title">
+                            <strong>{t.name}</strong>
+                            {builtIn.has(t.id) && <span className="equiflux-badge equiflux-badge-muted">Built in</span>}
+                        </div>
+                        <div className="equiflux-card-actions">
+                            {!builtIn.has(t.id) && (
+                                <button type="button" className="equiflux-link" onClick={() => {
+                                    setThemeEnabled(t.id, false);
+                                    Settings.customThemes = (Settings.customThemes ?? []).filter(c => c.id !== t.id);
+                                }}>Remove</button>
+                            )}
+                            <Switch checked={enabled.has(t.id)} label={`Enable ${t.name}`} onChange={v => setThemeEnabled(t.id, v)} />
+                        </div>
+                    </div>
+                    {t.description && <p className="equiflux-card-desc">{t.description}</p>}
+                    {t.author && <p className="equiflux-card-authors">By {t.author}</p>}
+                </div>
+            ))}
+            <div className="equiflux-card">
+                <strong>Add a theme</strong>
+                <p className="equiflux-card-desc">Paste the theme's CSS, or load a .css file. Discord/Vencord themes only partly work: Fluxer uses different class names.</p>
+                <input className="equiflux-input" placeholder="Theme name" value={name} onChange={e => setName(e.currentTarget.value)} />
+                <textarea className="equiflux-input equiflux-theme-css" placeholder="Theme CSS" value={css} onChange={e => setCss(e.currentTarget.value)} />
+                <div className="equiflux-update-buttons">
+                    <button type="button" className="equiflux-primary" disabled={!css.trim()} onClick={() => add(name, css)}>Add theme</button>
+                    <button type="button" onClick={loadFile}>Load .css file</button>
+                </div>
+            </div>
+        </>
+    );
+}
+
 export function AboutTab() {
     return (
         <div className="equiflux-about">
@@ -223,7 +287,7 @@ function SettingsModal({ onClose }: { onClose(): void; }) {
         return () => document.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const tabs: [Tab, string][] = [["plugins", "Plugins"], ["css", "QuickCSS"], ["about", "About"]];
+    const tabs: [Tab, string][] = [["plugins", "Plugins"], ["themes", "Themes"], ["css", "QuickCSS"], ["about", "About"]];
 
     return (
         <div className="equiflux-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
@@ -241,6 +305,7 @@ function SettingsModal({ onClose }: { onClose(): void; }) {
                 </header>
                 <div className="equiflux-body">
                     {tab === "plugins" && <PluginsTab />}
+                    {tab === "themes" && <ThemesTab />}
                     {tab === "css" && <CssTab />}
                     {tab === "about" && <AboutTab />}
                 </div>

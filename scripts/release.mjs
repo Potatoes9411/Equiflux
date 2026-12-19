@@ -24,6 +24,13 @@ for (const f of updateFiles) {
     fs.copyFileSync(path.join("dist/desktop", f), path.join(out, f));
     fs.copyFileSync(path.join("dist/desktop", f), path.join(stage, f));
 }
+// Theme images: shipped as their own files so Equiflux.js stays small; the updater fetches them like the rest
+const themeAssets = fs.readdirSync("themes").filter(f => /^theme-[\w-]+\.(png|jpe?g|webp)$/.test(f));
+for (const f of themeAssets) {
+    fs.copyFileSync(path.join("themes", f), path.join(out, f));
+    fs.copyFileSync(path.join("themes", f), path.join(stage, f));
+    updateFiles.push(f);
+}
 fs.copyFileSync("installer/install.ps1", path.join(out, "install.ps1"));
 // Linux: install-linux.sh, run with `curl -fsSL .../releases/latest/download/install-linux.sh | bash`
 fs.writeFileSync(path.join(out, "install-linux.sh"), fs.readFileSync("installer/install-linux.sh", "utf8").replace(/\r\n/g, "\n"));

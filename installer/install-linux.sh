@@ -12,7 +12,7 @@ set -euo pipefail
 
 REPO="Potatoes9411/Equiflux"
 HOME_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/equiflux"
-FILES=(Equiflux.js index.cjs preload.cjs install-linux.sh)
+FILES=(Equiflux.js index.cjs preload.cjs install-linux.sh theme-eclipse-nebula.jpg theme-stars-1.png theme-stars-2.png theme-stars-3.png)
 ACTION=install
 CUSTOM=""
 for arg in "$@"; do

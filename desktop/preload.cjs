@@ -24,6 +24,14 @@ if (location.protocol === "fluxer-app:") {
             takeUpdatedMarker: () => ipcRenderer.invoke("equiflux:takeUpdatedMarker"),
             uploadFile: (host, name, bytes, time) => ipcRenderer.invoke("equiflux:uploadFile", host, name, bytes, time),
             relaunch: () => ipcRenderer.invoke("equiflux:relaunch"),
+            // Theme images that ship next to Equiflux.js, as data: URLs (Fluxer's CSP allows data: images)
+            readAsset: name => {
+                if (typeof name !== "string" || !/^theme-[\w-]+\.(png|jpe?g|webp)$/.test(name)) return null;
+                try {
+                    const type = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
+                    return `data:${type};base64,` + fs.readFileSync(path.join(__dirname, name)).toString("base64");
+                } catch { return null; }
+            },
         });
 
         // Runs in the page's world before Fluxer's scripts, like the extension's document_start content script

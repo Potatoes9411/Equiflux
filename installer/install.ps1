@@ -20,6 +20,8 @@ $RealUnpacked = Join-Path $Resources "_app.asar.unpacked"
 $Marker = Join-Path $AppAsar ".equiflux"
 $RunKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 $Payload = @("Equiflux.js", "index.cjs", "preload.cjs", "install.ps1")
+# Theme images: copied when present, never required (a theme without them still works, just without its pictures)
+$Optional = @("theme-eclipse-nebula.jpg", "theme-stars-1.png", "theme-stars-2.png", "theme-stars-3.png")
 
 function Say($text, $color = "Gray") { if (-not $Repair) { Write-Host $text -ForegroundColor $color } }
 
@@ -119,6 +121,7 @@ try {
     New-Item -ItemType Directory $Home_ -Force | Out-Null
     if ((Resolve-Path $PSScriptRoot).Path -ne (Resolve-Path $Home_).Path) {
         foreach ($f in $Payload) { Copy-Item (Join-Path $PSScriptRoot $f) $Home_ -Force }
+        foreach ($f in $Optional) { $src = Join-Path $PSScriptRoot $f; if (Test-Path $src) { Copy-Item $src $Home_ -Force } }
     }
     Install-Stub
 

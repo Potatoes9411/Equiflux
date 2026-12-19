@@ -8,6 +8,7 @@ import { addSettingsListener, Settings } from "../../api/Settings";
 import { removeStyle, setStyle } from "../../api/Styles";
 import { toggleSettings } from "../../components/SettingsModal";
 import uiCss from "../../components/settings.css";
+import { initThemes } from "../../themes";
 import definePlugin, { Devs } from "../../utils/types";
 
 function onKeyDown(e: KeyboardEvent) {
@@ -102,6 +103,7 @@ export default definePlugin({
     start() {
         window.addEventListener("keydown", onKeyDown, true);
         applyQuickCss();
+        initThemes();
         Equiflux.Api.Toasts.showToast("Equiflux loaded. Find it in Fluxer's settings, or press Ctrl+Shift+E.");
         (window as any).EquifluxNative?.takeUpdatedMarker?.().then((v: string | null) => {
             if (v) Equiflux.Api.Toasts.showToast(`Equiflux updated to ${v}.`);

@@ -23,6 +23,10 @@ export interface SettingsData {
     /** Desktop only: download new Equiflux releases in the background */
     autoUpdate: boolean;
     plugins: Record<string, PluginSettings>;
+    /** Ids of the themes that are switched on */
+    enabledThemes: string[];
+    /** Themes the user added: pasted CSS or a .css file */
+    customThemes: { id: string; name: string; css: string; }[];
 }
 
 const defaults: SettingsData = {
@@ -30,6 +34,8 @@ const defaults: SettingsData = {
     quickCss: "",
     autoUpdate: true,
     plugins: {},
+    enabledThemes: [],
+    customThemes: [],
 };
 
 // Capture storage now: we run before Fluxer's code, which might not leave localStorage reachable later.

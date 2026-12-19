@@ -7,13 +7,14 @@
  * Which Equiflux tab is open is kept here, outside Fluxer's tab state.
  */
 
-import { AboutTab, CssTab, PluginsTab } from "../../components/SettingsModal";
+import { AboutTab, CssTab, PluginsTab, ThemesTab } from "../../components/SettingsModal";
 import definePlugin, { Devs } from "../../utils/types";
 import { React } from "../../webpack/common";
 
-type TabId = "plugins" | "css" | "about";
+type TabId = "plugins" | "themes" | "css" | "about";
 const TABS: { id: TabId; label: string; render: () => React.ReactNode; }[] = [
     { id: "plugins", label: "Plugins", render: () => <PluginsTab /> },
+    { id: "themes", label: "Themes", render: () => <ThemesTab /> },
     { id: "css", label: "QuickCSS", render: () => <CssTab /> },
     { id: "about", label: "About & Updates", render: () => <AboutTab /> },
 ];
