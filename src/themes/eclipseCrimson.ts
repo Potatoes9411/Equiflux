@@ -190,6 +190,26 @@ ${BTN}${M("Button.module__primary")}:hover:not(:disabled) { background: ${accent
 ${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: ${accentGlass(rgb("#FF453A"), 1.25)} !important; border-color: rgba(255,120,110,.6) !important;
     box-shadow: inset 0 1px 0 ${W(0.22)}, 0 4px 18px rgba(255,69,58,.35) !important; }
 
+/* Equiflux's own settings: cards are glass panes, every button is glass (accent glass on hover), switches and sliders use the accent */
+.equiflux-card { background: ${glass(0.07, 0.025, 0.05)} !important; border: 1px solid ${W(0.12)} !important; border-radius: 16px !important; box-shadow: ${LIQUID} !important; }
+.equiflux-button, .equiflux-theme-presets button, .equiflux-update-buttons button, .equiflux-tab, .equiflux-card-actions button {
+    background: ${glass(0.2, 0.07, 0.14)} !important; border: 1px solid ${W(0.22)} !important; border-radius: 12px !important; color: #F5F5F7 !important;
+    box-shadow: ${LIQUID}, 0 3px 10px rgba(0,0,0,.25) !important; transition: background .15s, box-shadow .15s !important; }
+.equiflux-button:hover:not(:disabled), .equiflux-theme-presets button:hover, .equiflux-update-buttons button:hover:not(:disabled), .equiflux-tab:hover, .equiflux-card-actions button:hover {
+    background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.6)} !important; box-shadow: ${LIQUID}, 0 4px 16px ${rgba(A, 0.35)} !important; }
+.equiflux-primary, .equiflux-tab-selected { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.55)} !important; }
+.equiflux-switch { box-shadow: ${LIQUID} !important; }
+.equiflux-switch-on { background: ${accentGlass(A, 1.3)} !important; }
+.equiflux-range input, input[type="range"] { accent-color: ${hex(A)}; }
+.equiflux-color, .equiflux-theme-swatch { border-radius: 8px !important; box-shadow: ${LIQUID}, 0 0 0 1px ${W(0.2)} !important; }
+.equiflux-input, .equiflux-search { background: ${glass(0.08, 0.03, 0.06)} !important; border: 1px solid ${W(0.16)} !important; border-radius: 12px !important; }
+${M("Slider.module__barFill")}, ${M("Slider.module__grabber")} { background: ${hex(A)} !important; }
+
+/* Fluxer's settings sidebar: glass pill on hover, accent glass when selected */
+${M("SettingsModalLayout.module__sidebarItem")} { border-radius: 12px !important; transition: background .15s, box-shadow .15s; }
+${M("SettingsModalLayout.module__sidebarItem")}:hover { background: ${glass(0.14, 0.05, 0.1)} !important; box-shadow: 0 0 0 1px ${W(0.12)} !important; }
+${M("SettingsModalLayout.module__sidebarItemSelected")} { background: ${glass(0.22, 0.08, 0.16)} !important; box-shadow: ${LIQUID}, 0 0 0 1px ${W(0.18)} !important; }
+
 /* Tabs: the active one is a white glass pill */
 ${M("Tabs.module__tab")} { border-radius: 16px !important; color: #8E8E93; font-weight: 700; }
 ${M("Tabs.module__tab")}:hover { color: #F5F5F7; }
