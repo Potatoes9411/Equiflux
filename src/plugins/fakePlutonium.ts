@@ -32,10 +32,10 @@ const settings = definePluginSettings({
         type: OptionType.SELECT,
         options: [32, 48, 64, 96, 128].map(n => ({ label: String(n), value: n, default: n === 48 })),
     },
-    transformEmojis: {
-        description: "Send the link with the emoji name as link text: [name](url), so it reads nicely",
+    maskedEmojiLinks: {
+        description: "Send emoji as [name](link) instead of a plain link. Off by default: Fluxer shows these as \"name (link)\" to people without Equiflux.",
         type: OptionType.BOOLEAN,
-        default: true,
+        default: false,
     },
     showFakeEmojisInline: {
         description: "Show emoji other people sent with FakePlutonium (or FakeNitro-style links) as real inline emoji",
@@ -74,6 +74,17 @@ function hidePreviews(m: Element, isOurs: (img: HTMLImageElement) => boolean) {
         }
     }
     return boxes;
+}
+
+/** The message behind a rendered message element, from the open channel */
+function messageOf(m: Element) {
+    const channelId = SelectedChannelStore.getChannelId?.() ?? SelectedChannelStore.currentChannelId;
+    return channelId ? MessageStore.getMessage(channelId, m.getAttribute("data-message-id")!) : null;
+}
+/** True when the message has previews and every one of them is an emoji link */
+function allEmbedsAreEmoji(msg: any) {
+    const embeds = (msg?.embeds ?? []) as any[];
+    return embeds.length > 0 && embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)));
 }
 
 /** A message that is only an emoji link: Fluxer hides the link and shows just the preview. Show the emoji in its place. */
@@ -183,8 +194,8 @@ function renderFakeEmojis(root: ParentNode) {
                 (n.nodeType === Node.TEXT_NODE && !n.textContent!.trim()));
             for (const a of links) a.firstElementChild?.classList.toggle("equiflux-fake-emoji-jumbo", onlyEmoji);
         }
-        const isOurs = (img: HTMLImageElement) => [...ids].some(id => img.src.includes(id) || decodeURIComponent(img.src).includes(`/emojis/${id}`));
-        hidePreviews(m, isOurs);
+        // Preview images go through Fluxer's media proxy, so check the message's embeds, not the image addresses
+        if (allEmbedsAreEmoji(messageOf(m))) hidePreviews(m, img => !!img.closest('[data-flx^="channel.embeds"]'));
 
     }
 }
@@ -275,7 +286,7 @@ export default definePlugin({
             const url = new URL(getEmojiURL({ id, animated: !!a }));
             url.searchParams.set("size", String(settings.store.emojiSize ?? 48));
             url.searchParams.set("name", name);
-            return settings.store.transformEmojis ? `[${name}](${url})` : url.toString();
+            return settings.store.maskedEmojiLinks ? `[${name}](${url})` : url.toString();
         });
     },
 });

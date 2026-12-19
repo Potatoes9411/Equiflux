@@ -66,12 +66,17 @@ function onClick(e: MouseEvent) {
     MessageCommands.remove(found.channelId, found.message.id);
 }
 
+// A double click selects a word, so only skip when text was already selected before it (the user is selecting text)
+let hadSelection = false;
+const onMouseDown = (e: MouseEvent) => { if (e.detail === 1) hadSelection = !!window.getSelection()?.toString(); };
+
 function onDoubleClick(e: MouseEvent) {
-    if (window.getSelection()?.toString()) return;
+    if (hadSelection) return;
     const found = getMessage(e);
     if (!found) return;
     const { message, channelId } = found;
     const isMine = message.author.id === UserStore.currentUserId;
+    window.getSelection()?.removeAllRanges();
 
     if (isMine && settings.store.enableDoubleClickToEdit) {
         MessageCommands.startEdit(channelId, message.id, message.content ?? "");
@@ -96,7 +101,8 @@ export default definePlugin({
         document.addEventListener("keyup", onKeyUp);
         window.addEventListener("blur", onBlur);
         document.addEventListener("click", onClick, true);
-        document.addEventListener("dblclick", onDoubleClick);
+        document.addEventListener("dblclick", onDoubleClick, true);
+        document.addEventListener("mousedown", onMouseDown, true);
     },
 
     stop() {
@@ -104,6 +110,7 @@ export default definePlugin({
         document.removeEventListener("keyup", onKeyUp);
         window.removeEventListener("blur", onBlur);
         document.removeEventListener("click", onClick, true);
-        document.removeEventListener("dblclick", onDoubleClick);
+        document.removeEventListener("dblclick", onDoubleClick, true);
+        document.removeEventListener("mousedown", onMouseDown, true);
     },
 });

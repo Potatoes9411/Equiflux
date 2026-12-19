@@ -2,6 +2,7 @@ import bigFileUpload from "./bigFileUpload";
 import moyai from "./moyai";
 import noBlockedMessages from "./noBlockedMessages";
 import sendTimestamps from "./sendTimestamps";
+import relationshipNotifier from "./relationshipNotifier";
 import dearrow from "./dearrow";
 import fakePlutonium from "./fakePlutonium";
 import revealAllSpoilers from "./revealAllSpoilers";
@@ -55,6 +56,7 @@ const list: Plugin[] = [
     equifluxSettings,
     settingsTab,
     bigFileUpload,
+    relationshipNotifier,
     dearrow,
     moyai,
     noBlockedMessages,
