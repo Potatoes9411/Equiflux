@@ -184,7 +184,7 @@ ${F("app.native-titlebar.control-button.minimize")}:active { background: url(${T
 
 /* ---------- Headers & toolbars ---------- */
 /* Server name header ("server toolbar"): header gradient */
-${M("GuildHeader.module__headerContainer")}, ${M("DirectMessageList.module__dmListHeader")}, ${M("ActiveNowSidebar.module__header")} {
+${M("GuildHeader.module__headerContainer")}:not(${M("GuildHeader.module__headerContainerBanner")}), ${M("DirectMessageList.module__dmListHeader")}, ${M("ActiveNowSidebar.module__header")} {
     ${grad(14, headerTop, headerBottom)} border-bottom: 1px solid ${line} !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.4), 0 0 5px 5px rgba(0,0,0,0.4) !important; }
 ${M("GuildHeader.module__headerGlass")} { background: transparent !important; }
 /* Channel toolbar */
