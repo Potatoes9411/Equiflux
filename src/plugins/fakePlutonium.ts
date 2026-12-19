@@ -21,6 +21,8 @@ function knownEmoji(id: string): any {
     } catch { return undefined; }
 }
 
+/** Locked stickers the user picked anyway: sticker id -> its server id */
+const unlockedStickers = new Map<string, string | null>();
 const getEmojiURL: (opts: { id: string; animated?: boolean; }) => string = findByCodeLazy("isAnimatable", ".webp");
 
 const settings = definePluginSettings({
@@ -46,6 +48,11 @@ const settings = definePluginSettings({
     },
     showFakeEmojisInline: {
         description: "Show emoji other people sent with FakePlutonium (or FakeNitro-style links) as real inline emoji",
+        type: OptionType.BOOLEAN,
+        default: true,
+    },
+    hardwareEncoding: {
+        description: "Encode screen shares on your graphics card (H.264, H.265, AV1) where it can, for smoother streams. Restart Fluxer after changing.",
         type: OptionType.BOOLEAN,
         default: true,
     },
@@ -295,6 +302,14 @@ export default definePlugin({
             },
         },
         {
+            // checkStickerAvailability(i18n, sticker, channel)
+            find: "USE_EXTERNAL_STICKERS,{guildId:",
+            replacement: {
+                match: /function (\i)\((\i),(\i),(\i)\)\{(?=if\(!\3\.guildId\)return\{canUse:!0)/,
+                replace: "function $1($2,$3,$4){return $self.checkSticker($1_eqf($2,$3,$4),$3,$4)}function $1_eqf($2,$3,$4){",
+            },
+        },
+        {
             find: 'max_screen_share_bitrate",fallback',
             replacement: [
                 {
@@ -316,13 +331,39 @@ export default definePlugin({
         return { ...result, canUse: true, isLockedByPremium: false, isLockedByPermission: false, lockReason: undefined };
     },
 
+    checkSticker(result: any, sticker: any, channel: any) {
+        if (!this.started || !settings.store.enableEmojiBypass || result?.canUse !== false || !sticker?.id) return result;
+        if (!result.isLockedByPremium && !(result.isLockedByPermission && settings.store.bypassServerEmojiRule)) return result;
+        unlockedStickers.set(sticker.id, sticker.guildId ?? null);
+        return { ...result, canUse: true, isLockedByPremium: false, isLockedByPermission: false, lockReason: undefined };
+    },
+
     streamUnlocked() {
         return this.started && settings.store.enableStreamQualityBypass;
     },
 
     onBeforeMessageSend(channelId, msg) {
-        if (!settings.store.enableEmojiBypass || !unlocked.size) return;
+        if (!settings.store.enableEmojiBypass) return;
         const guildId = ChannelStore.getChannel(channelId)?.guildId ?? null;
+        // Locked stickers: drop them from the message and send the sticker's image link instead
+        if (Array.isArray(msg.stickers) && msg.stickers.length) {
+            const links: string[] = [];
+            msg.stickers = msg.stickers.filter((st: any) => {
+                if (!unlockedStickers.has(st.id) || unlockedStickers.get(st.id) === guildId) return true;
+                const url = new URL(`/stickers/${st.id}.webp`, getEmojiURL({ id: st.id }));
+                url.search = "";
+                url.searchParams.set("size", "160");
+                if (st.animated) url.searchParams.set("animated", "true");
+                url.searchParams.set("name", st.name ?? "sticker");
+                links.push(url.toString());
+                return false;
+            });
+            if (links.length) {
+                msg.content = [msg.content, ...links].filter(Boolean).join("\n");
+                if (!msg.stickers.length) delete msg.stickers;
+            }
+        }
+        if (!unlocked.size) return;
         msg.content = msg.content.replace(/<(a?):([\w~-]+):(\d+)>/g, (token, a, name, id) => {
             if (!unlocked.has(id) || unlocked.get(id) === guildId) return token;
             const url = new URL(getEmojiURL({ id, animated: !!a }));

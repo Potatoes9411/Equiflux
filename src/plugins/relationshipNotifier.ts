@@ -23,7 +23,7 @@ const settings = definePluginSettings({
 
 // Your own removals (unfriending, leaving) go out as DELETE requests; remember them so they don't notify
 const ownDeletes: { url: string; time: number; }[] = [];
-const origOpen = XMLHttpRequest.prototype.open;
+let origOpen: XMLHttpRequest["open"];
 function patchedOpen(this: XMLHttpRequest, method: string, url: string | URL, ...rest: any[]) {
     if (String(method).toUpperCase() === "DELETE") {
         ownDeletes.push({ url: String(url), time: Date.now() });
@@ -80,6 +80,7 @@ export default definePlugin({
     settings,
 
     start() {
+        origOpen ??= XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = patchedOpen as any;
         unintercept = addInterceptor(intercept);
         if (settings.store.desktopNotification && "Notification" in window && Notification.permission === "default") Notification.requestPermission();

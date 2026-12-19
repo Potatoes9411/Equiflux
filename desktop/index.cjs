@@ -263,6 +263,18 @@ ipcMain.handle("equiflux:takeUpdatedMarker", () => {
 ipcMain.handle("equiflux:updateState", () => ({ ...updateState, repo: REPO.includes("/") ? REPO : null }));
 ipcMain.handle("equiflux:relaunch", () => { app.relaunch(); app.exit(0); });
 
+// FakePlutonium "hardwareEncoding": ask Chromium to encode screen shares on the graphics card where it can.
+// Runs before Fluxer's own startup, which merges its features into this list rather than replacing it.
+try {
+    const p = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")).plugins?.FakePlutonium;
+    if (p?.enabled && p.hardwareEncoding !== false && process.platform === "win32") {
+        const have = new Set(app.commandLine.getSwitchValue("enable-features").split(",").filter(Boolean));
+        for (const f of ["MediaFoundationH264Encoding", "PlatformHEVCEncoderSupport", "WebRtcAV1HWEncode"]) have.add(f);
+        app.commandLine.appendSwitch("enable-features", [...have].join(","));
+        log("Hardware video encoding features on:", [...have].join(","));
+    }
+} catch { }
+
 log("Loading Fluxer's app.asar");
 import(pathToFileURL(path.join(asarPath, fluxerPkg.main)).href).catch(err => {
     log("Failed to load Fluxer", err);
