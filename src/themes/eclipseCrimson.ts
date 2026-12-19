@@ -37,7 +37,7 @@ const options = [
     { id: "panel", label: "Panel colour", type: "color", default: "#101418" },
     { id: "text", label: "Text colour", type: "color", default: "#F5F5F7" },
     { id: "link", label: "Link colour", type: "color", default: "#FDA4AF" },
-    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 10, max: 100, default: 45 },
+    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 0, max: 100, default: 30 },
     { id: "blur", label: "Glass blur", type: "range", min: 0, max: 40, default: 18, unit: "px" },
     { id: "textShadow", label: "Text shadow (readability)", type: "range", min: 0, max: 100, default: 50 },
     { id: "nebulaOpacity", label: "Nebula brightness", type: "range", min: 0, max: 100, default: 82 },
@@ -58,6 +58,8 @@ const presets = [
 const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 /** DLSS 5 SUITE's glass: a 135deg white gradient bright -> darker -> brighter */
 const glass = (a: number, b: number, c: number) => `linear-gradient(135deg, ${W(a)}, ${W(b)} 50%, ${W(c)})`;
+/** Liquid glass edge: bright top rim, faint side and bottom rims, inner glow along the top */
+const LIQUID = "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.12), inset -1px 0 0 rgba(255,255,255,.06), inset 0 14px 24px -14px rgba(255,255,255,.18)";
 /** The same glass recipe, tinted with a colour */
 const accentGlass = (c: Rgb, k: number) => `linear-gradient(135deg, ${rgba(c, Math.min(1, 0.62 * k))}, ${rgba(c, Math.min(1, 0.3 * k))} 50%, ${rgba(c, Math.min(1, 0.48 * k))})`;
 const M = (name: string) => `[class*="${name}___"]`;
@@ -68,7 +70,7 @@ const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):no
 // Values are from its App.axaml / MainWindow.axaml, described by the session that built it.
 function css(o: Record<string, any>) {
     const A = rgb(o.accent), B = rgb(o.base), P = rgb(o.panel), T = rgb(o.text);
-    const op = Math.max(0.1, Math.min(1, (o.panelOpacity ?? 45) / 100));
+    const op = Math.max(0, Math.min(1, (o.panelOpacity ?? 30) / 100));
     const blur = Math.max(0, o.blur ?? 18), ts = Math.max(0, Math.min(1, (o.textShadow ?? 50) / 100));
     const F = (flx: string) => `[data-flx="${flx}"]`;
     // Panels that float over other content (user area, popouts, menus) are solid, so nothing shows through
@@ -87,10 +89,10 @@ function css(o: Record<string, any>) {
     --text-secondary: #CBD5E1 !important;
     --text-primary-muted: #A3AEC0 !important;
     --text-tertiary: #94A3B8 !important;
-    --background-primary: ${rgba(P, op)} !important;
-    --background-secondary: ${rgba(P, Math.min(1, op + 0.08))} !important;
+    --background-primary: ${rgba(P, op * 0.6)} !important;
+    --background-secondary: ${rgba(P, op)} !important;
     --background-secondary-alt: ${solid} !important;
-    --background-secondary-lighter: ${rgba(P, op)} !important;
+    --background-secondary-lighter: transparent !important;
     --background-tertiary: ${rgba(mix(P, BLACK, 0.25), Math.min(1, op + 0.15))} !important;
     --background-header-secondary: ${W(0.06)} !important;
     --background-modifier-hover: ${W(0.07)} !important;
@@ -118,20 +120,32 @@ ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0
 ${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
-/* Frosted panes: a faint white frosting over the tinted glass, a bright gradient rim and a 1px top highlight */
+/* Liquid glass: panes float with a gap around them, rounded on every corner, with a bright curved rim,
+   an inner glow along the top, a soft diagonal sheen and a deep shadow */
+${M("OutlineFrame.module__bounds")} { padding: 8px 10px 10px 8px; box-sizing: border-box; overflow: visible !important; }
 ${M("OutlineFrame.module__frame")} {
-    background: linear-gradient(135deg, ${W(0.075)}, ${W(0.02)} 45%, ${W(0.05)}), ${rgba(P, op)} !important;
-    border: 1px solid ${W(0.14)} !important; border-top: 1px solid ${W(0.2)} !important;
-    box-shadow: inset 0 1px 0 ${W(0.12)}, 0 10px 40px rgba(0,0,0,.35); }
-:root { --composer-surface-color: ${W(0.07)}; }
-${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} { background: linear-gradient(180deg, ${W(0.06)}, ${W(0.02)}) !important; }
+    border-radius: 22px !important; overflow: hidden;
+    background:
+        radial-gradient(120% 60% at 15% 0%, ${W(0.07)}, transparent 55%),
+        linear-gradient(135deg, ${W(0.035)}, transparent 45%, ${W(0.025)}),
+        ${rgba(P, op * 0.55)} !important;
+    border: 1px solid ${W(0.16)} !important;
+    box-shadow: ${LIQUID}, 0 18px 50px rgba(0,0,0,.45) !important; }
+${M("OutlineFrame.module__clip")} { border-radius: 22px !important; }
+${M("OutlineFrame.module__cornerCap")}, ${M("OutlineFrame.module__frameCornerCap")} { display: none !important; }
+:root { --composer-surface-color: transparent; }
+${M("ChannelChatLayout.module__textareaArea")} > * {
+    border-radius: 18px !important;
+    background: linear-gradient(135deg, ${W(0.13)}, ${W(0.04)} 50%, ${W(0.09)}) !important;
+    box-shadow: ${LIQUID} !important; }
+${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} { background: linear-gradient(180deg, ${W(0.07)}, transparent) !important; }
 
 /* Icon buttons (header, message bar): small glass chips */
 ${M("ChannelHeader.module__iconButtonDefault")}, ${M("ChannelHeader.module__iconButtonSelected")}, ${M("TextareaButton.module__button")} {
     border-radius: 10px !important; transition: background .15s, box-shadow .15s; }
 ${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.module__button")}:hover, ${M("ChannelHeader.module__iconButtonSelected")} {
     background: linear-gradient(135deg, ${W(0.2)}, ${W(0.07)} 50%, ${W(0.14)}) !important;
-    box-shadow: inset 0 1px 0 ${W(0.18)}, 0 0 0 1px ${W(0.14)}; }
+    box-shadow: ${LIQUID}, 0 0 0 1px ${W(0.14)}; }
 
 /* Menus and tooltips: a light blur (the settings window stays solid) */
 [role="menu"], ${M("Tooltip.module__tooltip")} {
@@ -142,14 +156,14 @@ ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { back
 
 /* Buttons, all with the same glass recipe (135deg gradient, gradient-ish rim, 1px top highlight):
    plain buttons are white glass and turn accent glass on hover; coloured buttons are accent glass and turn their own colour on hover */
-${BTN} { border-radius: 12px !important; color: #F5F5F7 !important; transition: background .15s, border-color .15s, box-shadow .15s !important;
-    box-shadow: inset 0 1px 0 ${W(0.16)}, 0 4px 14px rgba(0,0,0,.25) !important; }
+${BTN} { border-radius: 14px !important; color: #F5F5F7 !important; transition: background .15s, border-color .15s, box-shadow .15s !important;
+    box-shadow: ${LIQUID}, 0 4px 14px rgba(0,0,0,.25) !important; }
 ${BTN}${M("Button.module__secondary")}, ${BTN}${M("Button.module__inverted")}, ${BTN}${M("Button.module__invertedOutline")} {
     background: ${glass(0.2, 0.07, 0.14)} !important; border-color: ${W(0.22)} !important; }
 ${BTN}${M("Button.module__primary")}, ${BTN}${M("Button.module__danger")} {
     background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.55)} !important; }
 ${BTN}:hover:not(:disabled) { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.6)} !important;
-    box-shadow: inset 0 1px 0 ${W(0.22)}, 0 4px 18px ${rgba(A, 0.3)} !important; }
+    box-shadow: ${LIQUID}, 0 4px 18px ${rgba(A, 0.35)} !important; }
 ${BTN}${M("Button.module__primary")}:hover:not(:disabled) { background: ${accentGlass(mix(A, WHITE, 0.15), 1.25)} !important; }
 ${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: ${accentGlass(rgb("#FF453A"), 1.25)} !important; border-color: rgba(255,120,110,.6) !important;
     box-shadow: inset 0 1px 0 ${W(0.22)}, 0 4px 18px rgba(255,69,58,.35) !important; }
@@ -183,7 +197,7 @@ ${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; bor
 #equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: ${hex(B)}; }
 #equiflux-eclipse > * { position: absolute; inset: -3%; background-size: cover; background-position: center; will-change: opacity; }
 #equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg)${o.tintNebula ? ` saturate(${Math.min(1, sat(A) / sat(rgb("#E11D48"))).toFixed(2)})` : ""}${blur ? ` blur(${(blur / 2).toFixed(1)}px)` : ""}; }
-#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${blur ? `filter: blur(${(blur / 5).toFixed(1)}px);` : ""} ${o.stars ? "" : "display: none;"} }
+#equiflux-eclipse .stars { opacity: .6; background-size: 960px 540px !important; background-repeat: repeat !important; background-position-x: 0; ${o.stars ? "" : "display: none;"} }
 #equiflux-eclipse .vignette { inset: 0; background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, ${rgba(mix(B, BLACK, 0.2), 0.333)} 100%); }
 #equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .094); }
 #equiflux-eclipse .rim { inset: 0; border: 1px solid transparent; border-radius: 0;
@@ -246,7 +260,7 @@ export const eclipseCrimson: Theme = {
                 const top = scroller ? scroller.scrollTop - scroller.scrollHeight : 0;
                 stars.forEach((s, i) => {
                     s.style.opacity = String(0.58 + 0.42 * Math.sin(2 * Math.PI * t / plan[i][0] + plan[i][1]));
-                    s.style.transform = `scale(1.06) translateY(${((top * [0.03, 0.05, 0.07][i]) % 400).toFixed(1)}px)`;
+                    s.style.backgroundPositionY = `${((top * [0.03, 0.05, 0.07][i]) % 540).toFixed(1)}px`;
                 });
             }
             const w = Math.max(400, innerWidth), h = Math.max(300, innerHeight);

@@ -43,6 +43,8 @@ export const enum OptionType {
     NUMBER,
     BOOLEAN,
     SELECT,
+    /** The plugin draws its own editor; the value is whatever it stores */
+    CUSTOM,
 }
 
 interface PluginSettingBase {
@@ -59,7 +61,10 @@ export interface PluginSettingBooleanDef extends PluginSettingBase { type: Optio
 export interface PluginSettingSelectOption { label: string; value: string | number | boolean; default?: boolean; }
 export interface PluginSettingSelectDef extends PluginSettingBase { type: OptionType.SELECT; options: readonly PluginSettingSelectOption[]; }
 
+export interface PluginSettingCustomDef extends PluginSettingBase { type: OptionType.CUSTOM; default?: any; component(): any; }
+
 export type PluginSettingDef =
+    | PluginSettingCustomDef
     | PluginSettingStringDef
     | PluginSettingNumberDef
     | PluginSettingBooleanDef
@@ -72,6 +77,7 @@ type SettingValue<D extends PluginSettingDef> =
     D extends PluginSettingNumberDef ? number :
     D extends PluginSettingBooleanDef ? boolean :
     D extends PluginSettingSelectDef ? D["options"][number]["value"] :
+    D extends PluginSettingCustomDef ? any :
     never;
 
 export type SettingsStore<D extends SettingsDefinition> = { [K in keyof D]: SettingValue<D[K]> };

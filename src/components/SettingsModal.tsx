@@ -37,6 +37,10 @@ function SettingInput({ plugin, id, def }: { plugin: Plugin; id: string; def: Pl
         def.onChange?.(v);
     };
 
+    if (def.type === OptionType.CUSTOM) {
+        const Custom = def.component;
+        return <div className="equiflux-setting equiflux-setting-custom"><Custom /></div>;
+    }
     let input: React.ReactNode;
     switch (def.type) {
         case OptionType.BOOLEAN:
