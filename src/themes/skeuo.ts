@@ -21,9 +21,8 @@ const F = (flx: string) => `[data-flx="${flx}"]`;
 const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):not(${M("Button.module__compact")}):not(${M("Button.module__superCompact")}):not(${M("Button.module__ghost")})`;
 
 const options = [
-    { id: "accent", label: "Accent colour (buttons, selection)", type: "color", default: "#3B5BB5" },
-    { id: "surface", label: "Panel colour", type: "color", default: "#2B2C30" },
-    { id: "text", label: "Text colour", type: "color", default: "#E6E6E8" },
+    { id: "accent", label: "Accent colour (buttons, selection)", type: "color", default: "#3A63B8" },
+        { id: "text", label: "Text colour", type: "color", default: "#E6E6E8" },
     { id: "mention", label: "Mention highlight colour", type: "color", default: "#C9A227" },
     { id: "gloss", label: "Gloss strength", type: "range", min: 0, max: 100, default: 60 },
     { id: "texture", label: "Brushed-metal texture", type: "boolean", default: true },
@@ -31,99 +30,102 @@ const options = [
 ];
 
 const presets = [
-    { name: "Classic Blue", values: { accent: "#3B5BB5", surface: "#2B2C30", mention: "#C9A227" } },
-    { name: "Graphite", values: { accent: "#6B7280", surface: "#26272B", mention: "#B8A060" } },
-    { name: "Aqua", values: { accent: "#2B8FD6", surface: "#2A2E33", mention: "#D4A72C" } },
-    { name: "Crimson", values: { accent: "#B3243B", surface: "#2C2A2B", mention: "#C9A227" } },
+    { name: "Classic Blue", values: { accent: "#3A63B8", mention: "#C9A227" } },
+    { name: "Graphite", values: { accent: "#5B6170", mention: "#B8A060" } },
+    { name: "Aqua", values: { accent: "#1F86D0", mention: "#D4A72C" } },
+    { name: "Crimson", values: { accent: "#B3243B", mention: "#C9A227" } },
 ];
 
 function css(o: Record<string, any>) {
-    const A = rgb(o.accent), S = rgb(o.surface), T = rgb(o.text), Mn = rgb(o.mention);
+    const A = rgb(o.accent), T = rgb(o.text), Mn = rgb(o.mention);
     const g = Math.max(0, Math.min(1, (o.gloss ?? 60) / 100));
-    const hi = mix(S, WHITE, 0.08), lo = mix(S, BLACK, 0.25), well = mix(S, BLACK, 0.45), deep = mix(S, BLACK, 0.55);
-    // A raised panel: lit from above, a bright top bevel and a dark bottom edge
-    const raised = `linear-gradient(180deg, ${hex(hi)}, ${hex(lo)})`;
-    const bevel = `inset 0 1px 0 rgba(255,255,255,${0.1 + g * 0.1}), inset 0 -1px 0 rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.5)`;
-    // A sunken well: dark, with an inner shadow at the top and a faint highlight under it
-    const sunken = `inset 0 2px 4px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.06)`;
-    // Glossy button: a bright upper half over a deeper lower half
-    const gloss = (c: Rgb) => `linear-gradient(180deg, ${hex(mix(c, WHITE, 0.25 * g + 0.05))} 0%, ${hex(mix(c, WHITE, 0.08))} 49%, ${hex(c)} 51%, ${hex(mix(c, BLACK, 0.2))} 100%)`;
-    const brushed = o.texture ? `repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px), ` : "";
+    // SkeuoCord's own dark palette (from his SkeuoCordBase.css)
+    const headerTop = "rgb(58,58,58)", headerBottom = "rgb(0,0,0)";
+    const sidebarTop = "hsl(223, 7.5%, 18.2%)", sidebarBottom = "hsl(210, 4%, 9.8%)";
+    const cellTop = "hsl(220, 7.7%, 22.9%)", cellBottom = "hsl(210, 3.4%, 11.4%)";
+    const chat = "hsl(220, 6%, 16%)", well = "hsl(220, 6%, 9%)";
+    const header = `linear-gradient(to top, transparent 10%, rgba(255,255,255,${0.04 + g * 0.08}) 100%), linear-gradient(180deg, ${headerTop}, ${headerBottom})`;
+    const sidebar = `linear-gradient(180deg, ${sidebarTop}, ${sidebarBottom})`;
+    const cell = `linear-gradient(to top, transparent 35%, rgba(255,255,255,${0.03 + g * 0.06}) 100%), linear-gradient(180deg, ${cellTop}, ${cellBottom})`;
+    const shadow = "0 0 5px rgba(0,0,0,.6)";
+    const bevel = `inset 0 1px 0 rgba(255,255,255,${0.12 + g * 0.1}), inset 0 -1px 0 rgba(0,0,0,.6), ${shadow}`;
+    const sunken = "inset 0 2px 4px rgba(0,0,0,.75), inset 0 0 0 1px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.07)";
+    const gloss = (c: Rgb) => `linear-gradient(180deg, ${hex(mix(c, WHITE, 0.3 * g + 0.08))} 0%, ${hex(mix(c, WHITE, 0.1))} 49%, ${hex(c)} 51%, ${hex(mix(c, BLACK, 0.25))} 100%)`;
+    const brushed = o.texture ? "repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px), " : "";
     return `
 :root, .theme-dark, html, body {
     --brand-primary: ${hex(A)} !important;
     --brand-primary-light: ${hex(mix(A, WHITE, 0.2))} !important;
-    --text-primary: ${hex(T)} !important;
-    --text-chat: ${hex(T)} !important;
-    --text-secondary: ${hex(mix(T, S, 0.3))} !important;
-    --text-tertiary: ${hex(mix(T, S, 0.5))} !important;
-    --text-link: ${hex(mix(A, WHITE, 0.45))} !important;
-    --background-primary: ${hex(mix(S, BLACK, 0.12))} !important;
-    --background-secondary: ${hex(S)} !important;
-    --background-secondary-alt: ${hex(lo)} !important;
-    --background-secondary-lighter: ${hex(hi)} !important;
-    --background-tertiary: ${hex(deep)} !important;
+    --text-primary: ${hex(T)} !important; --text-chat: ${hex(T)} !important;
+    --text-secondary: ${hex(mix(T, BLACK, 0.2))} !important; --text-tertiary: ${hex(mix(T, BLACK, 0.38))} !important;
+    --text-link: #009CEC !important;
+    --background-primary: ${chat} !important;
+    --background-secondary: ${sidebarBottom} !important;
+    --background-secondary-alt: ${cellBottom} !important;
+    --background-secondary-lighter: ${cellTop} !important;
+    --background-tertiary: #0c0d0e !important;
     --background-modifier-hover: rgba(255,255,255,.05) !important;
-    --background-modifier-selected: ${rgba(A, 0.35)} !important;
-    --composer-surface-color: ${hex(well)} !important;
+    --background-modifier-selected: ${rgba(A, 0.4)} !important;
+    --composer-surface-color: ${well} !important;
 }
-#root { text-shadow: 0 -1px 0 rgba(0,0,0,.55); font-family: "Segoe UI", "Lucida Grande", Tahoma, sans-serif; }
+html, body, #root { background: #0c0d0e !important; }
+#root { text-shadow: 0 -1px 0 rgba(0,0,0,.7); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }
+${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
+${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: #0c0d0e !important; }
 
-/* Panels: brushed, lit from the top, bevelled edges */
+/* Sidebars: SkeuoCord's top-to-bottom gradient */
 ${F("app.channel-list-content.sidebar")}, ${M("DirectMessageList.module__dmChannelList")}, ${M("MemberListContainer.module__memberListContainer")} {
-    background: ${brushed}${raised} !important; box-shadow: inset -1px 0 0 rgba(0,0,0,.5), inset 1px 0 0 rgba(255,255,255,.05) !important; }
-${M("OutlineFrame.module__frame")} { background: ${brushed}${hex(mix(S, BLACK, 0.12))} !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important; }
+    background: ${brushed}${sidebar} !important; box-shadow: inset -1px 0 0 rgba(0,0,0,.8), inset 1px 0 0 rgba(255,255,255,.06), ${shadow} !important; }
+${M("OutlineFrame.module__frame")} { background: ${chat} !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,.7), ${shadow} !important; }
+
+/* Headers: glossy grey to black */
 ${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} {
-    background: ${raised} !important; box-shadow: ${bevel} !important; }
-${F("app.guilds-layout.user-area-wrapper")} { background: ${raised} !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -1px 0 rgba(0,0,0,.5) !important; }
+    background: ${header} !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 #000, 0 2px 5px rgba(0,0,0,.6) !important; }
+${F("app.guilds-layout.user-area-wrapper")} { background: ${header} !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 -1px 0 #000 !important; }
 
 /* Sunken wells: message bar, search, inputs */
-${M("ChannelChatLayout.module__textareaArea")} > * { background: ${hex(well)} !important; border-radius: 6px !important; box-shadow: ${sunken} !important; }
-input[type="text"], input[type="search"], input:not([type]), textarea { background: ${hex(well)} !important; box-shadow: ${sunken} !important; border-radius: 4px !important; }
-${M("TypingUsers.module__typing")}, ${M("TypingUsers.module__composerStatus")} { background: ${hex(mix(S, BLACK, 0.12))} !important; }
+${M("ChannelChatLayout.module__textareaArea")} > * { background: ${well} !important; border-radius: 4px !important; box-shadow: ${sunken} !important; }
+input[type="text"], input[type="search"], input:not([type]), textarea { background: ${well} !important; box-shadow: ${sunken} !important; border-radius: 3px !important; border: none !important; }
+${M("TypingUsers.module__typing")}, ${M("TypingUsers.module__composerStatus")} { background: ${chat} !important; }
 
-/* Rows: a raised plate on hover, a glossy accent plate when selected */
-${M("ChannelItem.module__channelItemCore")}, ${M("DirectMessageList.module__dmItem")}, ${M("DirectMessageList.module__clickableItem")}, ${M("MemberListItem.module__content")} {
-    border-radius: 4px !important; }
+/* Rows: a bevelled cell on hover, a glossy accent cell when selected */
+${M("ChannelItem.module__channelItemCore")}, ${M("DirectMessageList.module__dmItem")}, ${M("DirectMessageList.module__clickableItem")}, ${M("MemberListItem.module__content")} { border-radius: 3px !important; }
 ${M("ChannelItem.module__channelItemCore")}:hover, ${M("DirectMessageList.module__dmItem")}:hover, ${M("DirectMessageList.module__clickableItem")}:hover, ${M("MemberListItem.module__content")}:hover {
-    background: ${raised} !important; box-shadow: ${bevel} !important; }
+    background: ${cell} !important; box-shadow: ${bevel} !important; }
 ${M("ChannelItem.module__channelItemCoreSelected")}, ${M("DirectMessageList.module__dmItemSelected")}, ${M("DirectMessageList.module__clickableItemSelected")} {
-    background: ${gloss(A)} !important; box-shadow: ${bevel} !important; color: #fff !important; }
+    background: ${cell} !important; box-shadow: ${bevel}, inset 0 0 0 1px rgba(0,0,0,.8) !important; color: #fff !important; }
 
-/* Buttons: glossy and bevelled */
-${BTN} { background: ${gloss(mix(S, WHITE, 0.12))} !important; box-shadow: ${bevel} !important; border-radius: 5px !important; border: 1px solid rgba(0,0,0,.55) !important; }
-${BTN}:hover { filter: brightness(1.12); }
-${BTN}:active { box-shadow: ${sunken} !important; filter: brightness(.95); }
+/* Buttons: bevelled cells; the main action is glossy blue */
+${BTN} { background: ${cell} !important; box-shadow: ${bevel} !important; border-radius: 4px !important; border: 1px solid #000 !important; }
+${BTN}:hover { filter: brightness(1.15); }
+${BTN}:active { box-shadow: ${sunken} !important; }
 ${M("Button.module__primary")} { background: ${gloss(A)} !important; color: #fff !important; }
 ${M("Button.module__danger")} { background: ${gloss([200, 40, 40])} !important; color: #fff !important; }
 ${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.module__button")}:hover, ${M("ChannelHeader.module__iconButtonSelected")} {
-    background: ${raised} !important; box-shadow: ${bevel} !important; border-radius: 5px !important; }
+    background: ${cell} !important; box-shadow: ${bevel} !important; border-radius: 4px !important; }
 
-/* @mentions: a gold plate, as in the original */
+/* @mentions: a gold plate */
 ${M("Message.module__messageMentioned")} {
-    background: linear-gradient(180deg, ${rgba(Mn, 0.38)}, ${rgba(mix(Mn, BLACK, 0.3), 0.32)}) !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 0 0 1px ${rgba(Mn, 0.45)} !important; }
-${M("Message.module__messageHighlight")} { background: ${rgba(A, 0.18)} !important; }
+    background: linear-gradient(180deg, ${rgba(mix(Mn, WHITE, 0.1), 0.55)}, ${rgba(mix(Mn, BLACK, 0.35), 0.5)}) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px ${rgba(mix(Mn, BLACK, 0.4), 0.9)}, ${shadow} !important; border-radius: 3px; }
+${M("Message.module__messageHighlight")} { background: ${rgba(A, 0.2)} !important; }
 
-/* Popups, menus, profile cards: solid raised windows */
+/* Popups, menus, profile cards and windows: solid sidebar-gradient panes */
 [role="menu"], ${M("Tooltip.module__tooltip")}, ${M("Autocomplete.module__container")}, ${M("AutocompleteGif.module__container")},
 ${M("ExpressionPickerPopout.module__container")}, ${M("PopoverPopout.module__popout")}, ${M("EmojiPicker.module__container")},
 ${M("UserProfilePopout.module__profilePopoutCard")}, ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} {
-    background: ${brushed}${raised} !important; border: 1px solid rgba(0,0,0,.6) !important; border-radius: 6px !important;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.6) !important; }
-${M("ContextMenu.module__item")}:hover { background: ${gloss(A)} !important; color: #fff !important; border-radius: 3px !important; }
+    background: ${brushed}${sidebar} !important; border: 1px solid #000 !important; border-radius: 4px !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 20px rgba(0,0,0,.75) !important; }
+${M("ContextMenu.module__item")}:hover { background: ${gloss(A)} !important; color: #fff !important; border-radius: 2px !important; }
 
-/* Sliders and checkboxes */
 ${M("Slider.module__track")} { box-shadow: ${sunken} !important; }
 ${M("Checkbox.module__checked")} { background: ${gloss(A)} !important; }
+::-webkit-scrollbar-track { background: ${well} !important; box-shadow: inset 0 0 3px rgba(0,0,0,.8); }
+::-webkit-scrollbar-thumb { background: ${cell} !important; border: 1px solid #000 !important; border-radius: 3px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
 
-/* Scrollbars: a glossy thumb in a sunken track */
-::-webkit-scrollbar-track { background: ${hex(deep)} !important; box-shadow: inset 0 0 3px rgba(0,0,0,.7); }
-::-webkit-scrollbar-thumb { background: ${raised} !important; border: 1px solid rgba(0,0,0,.6) !important; border-radius: 4px !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
-
-${o.squareAvatars ? `/* Rounded-square avatars with a frame */
-img[src*="/avatars/"], img[src*="/embed/avatars/"] { border-radius: 5px !important; box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.5); }
+${o.squareAvatars ? `/* Rounded-square avatars with SkeuoCord's frame */
+img[src*="/avatars/"], img[src*="/embed/avatars/"] { border-radius: 3px !important; box-shadow: 0 0 0 2px rgba(230,230,230,.6), 0 0 4px 4px rgba(0,0,0,.5); }
 ` : ""}
 `;
 }
