@@ -14,34 +14,43 @@ const settings = definePluginSettings({
         type: OptionType.SELECT,
         options: [0.1, 0.25, 0.5, 0.75, 1].map(v => ({ label: `${v * 100}%`, value: v, default: v === 0.5 })),
     },
+    quality: {
+        description: "Sound quality",
+        type: OptionType.SELECT,
+        options: [{ label: "Normal", value: "Normal", default: true }, { label: "HD", value: "HD" }],
+    },
     onlyCurrentChannel: { description: "Only boom for the channel you have open", type: OptionType.BOOLEAN, default: true },
     ignoreSelf: { description: "Don't boom for your own messages", type: OptionType.BOOLEAN, default: false },
     triggerWhenUnfocused: { description: "Boom even when Fluxer isn't focused", type: OptionType.BOOLEAN, default: true },
 });
 
 const MOYAI = "🗿";
-let ctx: AudioContext | null = null;
+// The same sound files Equicord's Moyai plays
+const MOYAI_URL = "https://github.com/Equicord/Equibored/raw/main/sounds/moyai/moyai.mp3";
+const MOYAI_URL_HD = "https://github.com/Equicord/Equibored/raw/main/sounds/moyai/moyai.wav";
+const sounds = new Map<string, Promise<string>>();
 
-/** A deep "vine boom", made on the spot so no sound file is downloaded */
-function boom() {
-    ctx ??= new AudioContext();
-    // Chromium can start audio "suspended" until the page has been interacted with
-    if (ctx.state === "suspended") void ctx.resume();
-    const t = ctx.currentTime, vol = Math.max(0, Math.min(1, settings.store.volume ?? 0.5));
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(110, t);
-    osc.frequency.exponentialRampToValueAtTime(38, t + 0.6);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-    const noise = ctx.createBufferSource(), nb = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    const ng = ctx.createGain(); ng.gain.value = vol * 0.4;
-    noise.buffer = nb;
-    osc.connect(gain).connect(ctx.destination);
-    noise.connect(ng).connect(ctx.destination);
-    osc.start(t); osc.stop(t + 1.2); noise.start(t);
+/** Fetched once by the desktop loader (Fluxer's CSP blocks GitHub audio), then played from a blob: URL */
+function soundUrl() {
+    const url = settings.store.quality === "HD" ? MOYAI_URL_HD : MOYAI_URL;
+    let p: Promise<string> | undefined = sounds.get(url);
+    if (!p) {
+        const native = (window as any).EquifluxNative;
+        p = native?.fetchSound
+            ? native.fetchSound(url).then((bytes: Uint8Array) => URL.createObjectURL(new Blob([bytes as BlobPart], { type: url.endsWith(".wav") ? "audio/wav" : "audio/mpeg" })))
+            : Promise.resolve(url) as Promise<string>;
+        sounds.set(url, p!);
+        p!.catch(() => sounds.delete(url));
+    }
+    return p!;
+}
+
+async function boom() {
+    try {
+        const a = new Audio(await soundUrl());
+        a.volume = Math.max(0, Math.min(1, settings.store.volume ?? 0.5));
+        await a.play();
+    } catch (e) { console.warn("[Equiflux] Moyai couldn't play the sound:", e); }
 }
 
 function count(text: string) {
@@ -76,5 +85,6 @@ export default definePlugin({
         },
     },
 
-    stop() { ctx?.close(); ctx = null; },
+    start() { void soundUrl().catch(() => { }); },
+    stop() { for (const p of sounds.values()) p.then(u => u.startsWith("blob:") && URL.revokeObjectURL(u), () => { }); sounds.clear(); },
 });

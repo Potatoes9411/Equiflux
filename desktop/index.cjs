@@ -91,6 +91,15 @@ ipcMain.handle("equiflux:fetchJson", async (_e, url) => {
     return res.json();
 });
 
+// Moyai: the real vine boom from Equicord's sound repo (Fluxer's CSP won't let the page load it). Exact URLs only.
+const SOUND_ALLOWLIST = ["https://github.com/Equicord/Equibored/raw/main/sounds/moyai/moyai.mp3", "https://github.com/Equicord/Equibored/raw/main/sounds/moyai/moyai.wav"];
+ipcMain.handle("equiflux:fetchSound", async (_e, url) => {
+    if (!SOUND_ALLOWLIST.includes(url)) throw new Error("URL not allowed");
+    const res = await net.fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+});
+
 // BigFileUpload: send a file to catbox.moe or litterbox (Fluxer's CSP blocks them in the page). Only those two hosts.
 const UPLOAD_HOSTS = {
     catbox: { url: "https://catbox.moe/user/api.php", max: 200 * 1024 * 1024 },
