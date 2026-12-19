@@ -197,13 +197,16 @@ async function getBytes(url) {
 
 async function checkForUpdate() {
     if (!REPO.includes("/")) return { ...updateState, status: "disabled" };
-    if (updateState.status === "checking" || updateState.status === "ready") return updateState;
+    if (updateState.status === "checking") return updateState;
+    // Once an update is waiting, keep checking: a newer release replaces the one waiting for a restart
+    const wasReady = updateState.status === "ready";
+    const have = wasReady ? updateState.latest : VERSION;
     updateState.status = "checking";
     try {
         const manifest = JSON.parse((await getBytes(`https://github.com/${REPO}/releases/latest/download/update.json`)).toString());
-        updateState.latest = manifest.version;
-        if (!newer(manifest.version, VERSION)) {
-            updateState.status = "uptodate";
+        if (!newer(manifest.version, have)) {
+            updateState.status = wasReady ? "ready" : "uptodate";
+            if (!wasReady) updateState.latest = manifest.version;
             return updateState;
         }
         const files = Object.entries(manifest.files ?? {});
@@ -221,8 +224,10 @@ async function checkForUpdate() {
         for (const [name] of downloaded) fs.renameSync(path.join(__dirname, name + ".new"), path.join(__dirname, name));
         fs.writeFileSync(path.join(__dirname, "update_completed.txt"), manifest.version);
         updateState.status = "ready";
+        updateState.latest = manifest.version;
         log(`Updated Equiflux ${VERSION} -> ${manifest.version}, applies on restart`);
     } catch (err) {
+        if (wasReady) { updateState.status = "ready"; log("Update check failed", err); return updateState; }
         updateState.status = "error";
         updateState.error = String(err?.message ?? err);
         log("Update check failed", err);
@@ -234,7 +239,8 @@ function autoUpdateEnabled() {
     try { return JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")).autoUpdate !== false; } catch { return true; }
 }
 app.whenReady().then(() => setTimeout(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 15_000));
-setInterval(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 6 * 60 * 60 * 1000).unref();
+// Every 5 minutes: one small request for update.json; files are only downloaded when there's a new version
+setInterval(() => { if (autoUpdateEnabled()) checkForUpdate(); }, 5 * 60 * 1000).unref();
 ipcMain.handle("equiflux:checkUpdate", () => checkForUpdate());
 // One-time "just updated" notice: a marker file, read once then deleted
 ipcMain.handle("equiflux:takeUpdatedMarker", () => {

@@ -41,13 +41,23 @@ function placeBanner(bar: HTMLElement) {
 }
 
 let updatePoll: ReturnType<typeof setInterval> | undefined;
-let announced = false;
+let announced: string | false = false;
 /** The loader downloads updates in the background; tell the user once one is waiting and let them restart */
 function checkUpdateReady() {
     const native = (window as any).EquifluxNative;
     native?.updateState?.().then((s: any) => {
-        if (announced || s?.status !== "ready") return;
-        announced = true;
+        if (s?.status !== "ready") return;
+        if (announced) {
+            // A newer version replaced the waiting one: update the text
+            if (announced !== s.latest) {
+                announced = s.latest;
+                const span = document.querySelector("#equiflux-update-banner span");
+                if (span) span.textContent = `Equiflux ${s.latest} is ready. Restart Fluxer to use it.`;
+                document.querySelectorAll<HTMLElement>(".equiflux-update-icon").forEach(i => i.title = `Restart to update Equiflux to ${s.latest}`);
+            }
+            return;
+        }
+        announced = s.latest;
         const bar = document.createElement("div");
         bar.id = "equiflux-update-banner";
         bar.innerHTML = `<span></span><button data-act="restart">Restart now</button><button data-act="later">Later</button>`;
