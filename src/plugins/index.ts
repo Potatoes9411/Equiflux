@@ -1,4 +1,7 @@
 import bigFileUpload from "./bigFileUpload";
+import moyai from "./moyai";
+import noBlockedMessages from "./noBlockedMessages";
+import sendTimestamps from "./sendTimestamps";
 import dearrow from "./dearrow";
 import fakePlutonium from "./fakePlutonium";
 import revealAllSpoilers from "./revealAllSpoilers";
@@ -47,13 +50,16 @@ const list: Plugin[] = [
     noDevtoolsWarning,
     reverseImageSearch,
     textReplace,
-    unindent,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,
     settingsTab,
     bigFileUpload,
     dearrow,
+    moyai,
+    noBlockedMessages,
+    sendTimestamps,
+    unindent,
     fakePlutonium,
     revealAllSpoilers,
     readAllNotificationsButton,
