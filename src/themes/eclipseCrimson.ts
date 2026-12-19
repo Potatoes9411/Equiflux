@@ -58,6 +58,8 @@ const presets = [
 const W = (a: number) => `rgba(255, 255, 255, ${a})`;
 /** DLSS 5 SUITE's glass: a 135deg white gradient bright -> darker -> brighter */
 const glass = (a: number, b: number, c: number) => `linear-gradient(135deg, ${W(a)}, ${W(b)} 50%, ${W(c)})`;
+/** The same glass recipe, tinted with a colour */
+const accentGlass = (c: Rgb, k: number) => `linear-gradient(135deg, ${rgba(c, Math.min(1, 0.62 * k))}, ${rgba(c, Math.min(1, 0.3 * k))} 50%, ${rgba(c, Math.min(1, 0.48 * k))})`;
 const M = (name: string) => `[class*="${name}___"]`;
 /** Only full-size text buttons: icon, square and compact ones keep Fluxer's own shape */
 const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):not(${M("Button.module__compact")}):not(${M("Button.module__superCompact")}):not(${M("Button.module__ghost")})`;
@@ -138,16 +140,19 @@ ${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.modul
 /* Windows that fade in and out (settings, dialogs) are solid: see-through ones left a lagging box when closing */
 ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { background-color: ${solid} !important; }
 
-/* Buttons: white glass with a gradient rim and a 1px top highlight, not accent-coloured */
-${BTN} { border-radius: 12px !important; }
-${BTN}${M("Button.module__primary")} {
-    background: ${glass(0.27, 0.11, 0.19)} !important; border-color: ${W(0.3)} !important; color: #F5F5F7 !important;
+/* Buttons, all with the same glass recipe (135deg gradient, gradient-ish rim, 1px top highlight):
+   plain buttons are white glass and turn accent glass on hover; coloured buttons are accent glass and turn their own colour on hover */
+${BTN} { border-radius: 12px !important; color: #F5F5F7 !important; transition: background .15s, border-color .15s, box-shadow .15s !important;
     box-shadow: inset 0 1px 0 ${W(0.16)}, 0 4px 14px rgba(0,0,0,.25) !important; }
-${BTN}${M("Button.module__primary")}:hover:not(:disabled) { background: ${glass(0.38, 0.16, 0.27)} !important; }
-${BTN}${M("Button.module__secondary")} { background: linear-gradient(135deg, ${W(0.145)}, ${W(0.063)}) !important; border-color: ${W(0.19)} !important; color: #F5F5F7 !important; }
-${BTN}${M("Button.module__secondary")}:hover:not(:disabled) { background: linear-gradient(135deg, ${W(0.22)}, ${W(0.11)}) !important; border-color: ${W(0.31)} !important; }
-${BTN}${M("Button.module__danger")} { background: linear-gradient(135deg, rgba(255,69,58,.25), rgba(255,69,58,.094)) !important; border-color: rgba(255,69,58,.38) !important; color: #FF6B6B !important; }
-${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: linear-gradient(135deg, rgba(255,69,58,.38), rgba(255,69,58,.145)) !important; color: #fff !important; }
+${BTN}${M("Button.module__secondary")}, ${BTN}${M("Button.module__inverted")}, ${BTN}${M("Button.module__invertedOutline")} {
+    background: ${glass(0.2, 0.07, 0.14)} !important; border-color: ${W(0.22)} !important; }
+${BTN}${M("Button.module__primary")}, ${BTN}${M("Button.module__danger")} {
+    background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.55)} !important; }
+${BTN}:hover:not(:disabled) { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(mix(A, WHITE, 0.4), 0.6)} !important;
+    box-shadow: inset 0 1px 0 ${W(0.22)}, 0 4px 18px ${rgba(A, 0.3)} !important; }
+${BTN}${M("Button.module__primary")}:hover:not(:disabled) { background: ${accentGlass(mix(A, WHITE, 0.15), 1.25)} !important; }
+${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: ${accentGlass(rgb("#FF453A"), 1.25)} !important; border-color: rgba(255,120,110,.6) !important;
+    box-shadow: inset 0 1px 0 ${W(0.22)}, 0 4px 18px rgba(255,69,58,.35) !important; }
 
 /* Tabs: the active one is a white glass pill */
 ${M("Tabs.module__tab")} { border-radius: 16px !important; color: #8E8E93; font-weight: 700; }
