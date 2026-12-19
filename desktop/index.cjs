@@ -268,7 +268,7 @@ ipcMain.handle("equiflux:relaunch", () => { app.relaunch(); app.exit(0); });
 // Runs before Fluxer's own startup, which merges its features into this list rather than replacing it.
 try {
     const p = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf8")).plugins?.FakePlutonium;
-    if (p?.enabled && p.hardwareEncoding !== false && process.platform === "win32") {
+    if (p?.enabled && p.hardwareEncoding === true && process.platform === "win32") {
         const have = new Set(app.commandLine.getSwitchValue("enable-features").split(",").filter(Boolean));
         for (const f of ["MediaFoundationH264Encoding", "PlatformHEVCEncoderSupport", "WebRtcAV1HWEncode"]) have.add(f);
         app.commandLine.appendSwitch("enable-features", [...have].join(","));

@@ -52,9 +52,9 @@ const settings = definePluginSettings({
         default: true,
     },
     hardwareEncoding: {
-        description: "Encode screen shares on your graphics card (H.264, H.265, AV1) where it can, for smoother streams. Restart Fluxer after changing.",
+        description: "Encode screen shares on your graphics card (H.264, H.265, AV1) where it can, for smoother streams. Can stop screen sharing from starting on some graphics cards. Restart Fluxer after changing.",
         type: OptionType.BOOLEAN,
-        default: true,
+        default: false,
     },
     enableStreamQualityBypass: {
         description: "Unlock higher screen share and camera quality (up to 4K, 60+ fps). Restart the stream after changing.",
