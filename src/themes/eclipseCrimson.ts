@@ -68,7 +68,6 @@ function css(o: Record<string, any>) {
     const A = rgb(o.accent), B = rgb(o.base), P = rgb(o.panel), T = rgb(o.text);
     const op = Math.max(0.1, Math.min(1, (o.panelOpacity ?? 45) / 100));
     const blur = Math.max(0, o.blur ?? 18), ts = Math.max(0, Math.min(1, (o.textShadow ?? 50) / 100));
-    const frost = blur ? `backdrop-filter: blur(${blur}px) saturate(1.2); -webkit-backdrop-filter: blur(${blur}px) saturate(1.2);` : "";
     const F = (flx: string) => `[data-flx="${flx}"]`;
     // Panels that float over other content (user area, popouts, menus) are solid, so nothing shows through
     const solid = hex(mix(P, B, 0.3));
@@ -113,10 +112,12 @@ ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-containe
 
 /* Frosted glass. Fluxer's layout stops backdrop-filter from reaching the backdrop behind the chat and sidebar,
    so the backdrop itself is blurred; floating surfaces still blur what is under them */
-${M("Modal.module__surface")}, [role="menu"], ${M("Tooltip.module__tooltip")} { ${frost} }
 ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0.2), Math.min(1, op + 0.3))} !important; }
 ${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
+
+/* Windows that fade in and out (settings, dialogs) are solid: see-through ones left a lagging box when closing */
+${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { background-color: ${solid} !important; }
 
 /* Buttons: white glass with a gradient rim and a 1px top highlight, not accent-coloured */
 ${BTN} { border-radius: 12px !important; }
@@ -140,7 +141,7 @@ ${M("FormInput.module__input")}:focus { border-color: ${W(0.27)} !important; }
 
 /* Floating surfaces: dark glass, gradient rim, deep shadow (solid so nothing bleeds through) */
 ${M("Modal.module__surface")}, [role="menu"] {
-    background: linear-gradient(135deg, ${rgba(mix(P, WHITE, 0.03), blur ? 0.78 : 0.97)}, ${rgba(mix(P, BLACK, 0.3), blur ? 0.88 : 0.99)}) !important;
+    background: linear-gradient(135deg, ${hex(mix(P, WHITE, 0.03))}, ${hex(mix(P, BLACK, 0.3))}) !important;
     border: 1.5px solid ${W(0.14)}; border-image: linear-gradient(135deg, ${W(0.33)}, ${W(0.09)} 50%, ${rim}) 1;
     box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 1px 0 ${W(0.16)} !important; }
 ${M("Modal.module__surface")} { border-image: none; border-radius: 24px !important; }
