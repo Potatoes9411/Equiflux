@@ -39,7 +39,7 @@ const options = [
     { id: "link", label: "Link colour", type: "color", default: "#FDA4AF" },
     { id: "panelOpacity", label: "Panel opacity", type: "range", min: 0, max: 100, default: 30 },
     { id: "blur", label: "Glass blur", type: "range", min: 0, max: 40, default: 18, unit: "px" },
-    { id: "textShadow", label: "Text shadow (readability)", type: "range", min: 0, max: 100, default: 50 },
+    { id: "textShadow", label: "Text shadow (readability)", type: "range", min: 0, max: 100, default: 75 },
     { id: "nebulaOpacity", label: "Nebula brightness", type: "range", min: 0, max: 100, default: 82 },
     { id: "tintNebula", label: "Tint the nebula to the accent colour", type: "boolean", default: true },
     { id: "stars", label: "Twinkling stars", type: "boolean", default: true },
@@ -86,9 +86,9 @@ function css(o: Record<string, any>) {
     --text-link: ${o.link} !important;
     --text-primary: ${hex(T)} !important;
     --text-chat: ${hex(mix(T, WHITE, 0))} !important;
-    --text-secondary: #CBD5E1 !important;
-    --text-primary-muted: #A3AEC0 !important;
-    --text-tertiary: #94A3B8 !important;
+    --text-secondary: #DDE3EB !important;
+    --text-primary-muted: #C3CAD6 !important;
+    --text-tertiary: #B4BECC !important;
     --background-primary: ${rgba(P, op * 0.6)} !important;
     --background-secondary: ${rgba(P, op)} !important;
     --background-secondary-alt: ${solid} !important;
@@ -117,7 +117,7 @@ ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-containe
 /* Frosted glass. Fluxer's layout stops backdrop-filter from reaching the backdrop behind the chat and sidebar,
    so the backdrop itself is blurred; floating surfaces still blur what is under them */
 ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0.2), Math.min(1, op + 0.3))} !important; }
-${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
+${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.95).toFixed(2)}), 0 0 ${(4 + ts * 8).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.75).toFixed(2)}), 0 0 1px rgba(0, 0, 0, ${(ts * 0.9).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
 /* Liquid glass (look only; Fluxer's frame sizing is left alone, changing it hid the sidebar and chat): a bright curved rim,

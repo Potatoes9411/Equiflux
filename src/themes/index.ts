@@ -7,6 +7,8 @@
 import { addSettingsListener, Settings } from "../api/Settings";
 import { removeStyle, setStyle } from "../api/Styles";
 import { eclipseCrimson } from "./eclipseCrimson";
+import { skeuo } from "./skeuo";
+import { onyx } from "./onyx";
 
 export interface Theme {
     id: string;
@@ -69,7 +71,7 @@ function themeCss(t: Theme | CustomTheme) {
     return vars ? `${t.css}\n:root, .theme-dark, html, body { ${vars} }` : t.css;
 }
 
-export const builtInThemes: Theme[] = [eclipseCrimson];
+export const builtInThemes: Theme[] = [eclipseCrimson, onyx, skeuo];
 
 const assetCache = new Map<string, string | null>();
 /** Theme images are files next to Equiflux.js, read by the preload (Fluxer allows data: images) */
