@@ -78,7 +78,6 @@ function css(o: Record<string, any>) {
 :root, .theme-dark, html, body {
     --brand-primary: ${hex(A)} !important;
     --brand-primary-light: ${hex(mix(A, WHITE, 0.18))} !important;
-    --brand-primary-fill: ${rgba(A, 0.863)} !important;
     --brand-primary-foreground: #FFFFFF !important;
     --text-on-brand-primary: #FFFFFF !important;
     --text-link: ${o.link} !important;
@@ -112,8 +111,8 @@ html, body { background: ${hex(B)} !important; font-family: "Segoe UI", Inter, "
 ${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
 ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: transparent !important; }
 
-/* Frosted glass: blur the backdrop behind the main areas and every floating surface */
-${F("app.guilds-layout.guild-list")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.user-area-wrapper")},
+/* Frosted glass. Fluxer's layout stops backdrop-filter from reaching the backdrop behind the chat and sidebar,
+   so the backdrop itself is blurred; floating surfaces still blur what is under them */
 ${M("Modal.module__surface")}, [role="menu"], ${M("Tooltip.module__tooltip")} { ${frost} }
 ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0.2), Math.min(1, op + 0.3))} !important; }
 ${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
@@ -158,8 +157,8 @@ ${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; bor
 
 #equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: ${hex(B)}; }
 #equiflux-eclipse > * { position: absolute; inset: -3%; background-size: cover; background-position: center; will-change: opacity; }
-#equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg)${o.tintNebula ? ` saturate(${Math.min(1, sat(A) / sat(rgb("#E11D48"))).toFixed(2)})` : ""}; }
-#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${o.stars ? "" : "display: none;"} }
+#equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg)${o.tintNebula ? ` saturate(${Math.min(1, sat(A) / sat(rgb("#E11D48"))).toFixed(2)})` : ""}${blur ? ` blur(${(blur / 2).toFixed(1)}px)` : ""}; }
+#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${blur ? `filter: blur(${(blur / 8).toFixed(1)}px);` : ""} ${o.stars ? "" : "display: none;"} }
 #equiflux-eclipse .vignette { inset: 0; background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, ${rgba(mix(B, BLACK, 0.2), 0.333)} 100%); }
 #equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .094); }
 #equiflux-eclipse .rim { inset: 0; border: 1px solid transparent; border-radius: 0;
