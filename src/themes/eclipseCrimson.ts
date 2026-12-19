@@ -90,7 +90,7 @@ function css(o: Record<string, any>) {
     --background-primary: ${rgba(P, op)} !important;
     --background-secondary: ${rgba(P, Math.min(1, op + 0.08))} !important;
     --background-secondary-alt: ${solid} !important;
-    --background-secondary-lighter: ${W(0.063)} !important;
+    --background-secondary-lighter: ${rgba(P, op)} !important;
     --background-tertiary: ${rgba(mix(P, BLACK, 0.25), Math.min(1, op + 0.15))} !important;
     --background-header-secondary: ${W(0.06)} !important;
     --background-modifier-hover: ${W(0.07)} !important;
@@ -107,6 +107,10 @@ function css(o: Record<string, any>) {
 html, body { background: ${hex(B)} !important; font-family: "Segoe UI", Inter, "SF Pro Display", system-ui, sans-serif; }
 #root { position: relative; z-index: 1; background: transparent !important; }
 ::selection { background: ${rgba(A, 0.45)}; }
+
+/* One glass layer per area: Fluxer's outer layout layers stacked up to solid grey, so they are cleared */
+${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
+${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: transparent !important; }
 
 /* Frosted glass: blur the backdrop behind the main areas and every floating surface */
 ${F("app.guilds-layout.guild-list")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.user-area-wrapper")},
