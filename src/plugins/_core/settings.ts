@@ -25,6 +25,21 @@ function applyQuickCss() {
 
 let unlisten: (() => void) | undefined;
 
+let bannerTimer: ReturnType<typeof setInterval> | undefined;
+/** Sit just above the message box, centred on it; bottom of the window when there isn't one */
+function placeBanner(bar: HTMLElement) {
+    const box = document.querySelector('[role="textbox"][contenteditable="true"]')?.closest("form, [class*='channelTextArea'], [data-flx*='textarea']") as HTMLElement | null
+        ?? (document.querySelector('[role="textbox"][contenteditable="true"]')?.parentElement as HTMLElement | null);
+    const r = box?.getBoundingClientRect();
+    if (r && r.width > 0) {
+        bar.style.left = `${r.left + r.width / 2}px`;
+        bar.style.bottom = `${window.innerHeight - r.top + 12}px`;
+    } else {
+        bar.style.left = "50%";
+        bar.style.bottom = "24px";
+    }
+}
+
 let updatePoll: ReturnType<typeof setInterval> | undefined;
 let announced = false;
 /** The loader downloads updates in the background; tell the user once one is waiting and let them restart */
@@ -43,6 +58,8 @@ function checkUpdateReady() {
             if (act) bar.remove();
         });
         document.body.append(bar);
+        placeBanner(bar);
+        bannerTimer = setInterval(() => bar.isConnected ? placeBanner(bar) : clearInterval(bannerTimer), 500);
         showHeaderIcon(s.latest);
     });
 }
@@ -56,7 +73,7 @@ function showHeaderIcon(version: string) {
         const b = document.createElement("button");
         b.className = "equiflux-update-icon";
         b.title = `Restart to update Equiflux to ${version}`;
-        b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`;
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>`;
         b.onclick = () => (window as any).EquifluxNative.relaunch();
         anchor.after(b);
     };
@@ -92,6 +109,7 @@ export default definePlugin({
         clearInterval(updatePoll);
         document.getElementById("equiflux-update-banner")?.remove();
         headerObserver?.disconnect();
+        clearInterval(bannerTimer);
         document.querySelectorAll(".equiflux-update-icon").forEach(e => e.remove());
         removeStyle("quickcss");
     }

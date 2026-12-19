@@ -105,7 +105,7 @@
 .equiflux-diff-add { background: rgba(46, 160, 67, .3); color: #7ee787; border-radius: 3px; }
 .equiflux-diff-del { background: rgba(248, 81, 73, .25); color: #ffa198; text-decoration: line-through; border-radius: 3px; }
 
-#equiflux-update-banner { position: fixed; top: 110px; right: 16px; z-index: 10001; display: flex; gap: 10px; align-items: center;
+#equiflux-update-banner { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); white-space: nowrap; z-index: 10001; display: flex; gap: 10px; align-items: center;
     padding: 10px 14px; border-radius: 10px; background: #1e1f24; color: #e9eaee; border: 1px solid rgba(168,85,247,.5); box-shadow: 0 8px 24px rgba(0,0,0,.5); font-size: 14px; }
 #equiflux-update-banner button { border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; background: rgba(255,255,255,.08); color: inherit; }
 #equiflux-update-banner button[data-act="restart"] { background: #a855f7; color: #fff; }
@@ -122,5 +122,5 @@
 .equiflux-plugins-top .equiflux-search { flex: 1; margin: 0; }
 
 .equiflux-update-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 8px; border: 0; border-radius: 6px;
-    background: transparent; color: #a855f7; cursor: pointer; }
-.equiflux-update-icon:hover { background: rgba(168,85,247,.15); }
+    background: transparent; color: #23a55a; cursor: pointer; }
+.equiflux-update-icon:hover { background: rgba(35,165,90,.15); }
