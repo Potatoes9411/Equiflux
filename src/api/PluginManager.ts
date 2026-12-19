@@ -32,6 +32,9 @@ export function initPluginManager() {
     for (const name in plugins) {
         const p = plugins[name];
         if (p.settings) p.settings.pluginName = name;
+        // Plugins that change messages before sending or editing need the hook that patches Fluxer's send
+        if ((p.onBeforeMessageSend || p.onBeforeMessageEdit) && plugins.MessageEventsAPI && !p.dependencies?.includes("MessageEventsAPI"))
+            p.dependencies = [...(p.dependencies ?? []), "MessageEventsAPI"];
         Settings.plugins[name] ??= { enabled: Boolean(p.required || p.enabledByDefault) };
     }
 
