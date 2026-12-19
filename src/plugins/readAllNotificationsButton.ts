@@ -39,7 +39,7 @@ function inject() {
     if (!list || list.parentElement?.querySelector(".equiflux-read-all")) return;
     const b = document.createElement("button");
     b.className = "equiflux-read-all";
-    b.textContent = "Read all";
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l5 5L18 6"/><path d="M12 15l2 2L22 8"/></svg>`;
     b.title = "Mark every channel and DM as read";
     b.onclick = () => { b.disabled = true; readAll().finally(() => { b.disabled = false; }); };
     list.before(b);
@@ -51,7 +51,7 @@ export default definePlugin({
     authors: [Devs.Equiflux],
     tags: ["Utility"],
 
-    css: `.equiflux-read-all { display: block; margin: 6px auto; width: 56px; padding: 4px 0; border: 0; border-radius: 6px; cursor: pointer;
+    css: `.equiflux-read-all { display: flex; align-items: center; justify-content: center; margin: 6px auto; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
         background: var(--background-modifier-hover, rgba(255,255,255,.08)); color: var(--text-primary, #dbdee1); font-size: 11px; font-weight: 600; }
         .equiflux-read-all:hover { background: var(--brand-primary, #5865f2); color: #fff; }
         .equiflux-read-all:disabled { opacity: .5; cursor: default; }`,

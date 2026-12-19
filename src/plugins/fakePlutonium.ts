@@ -98,9 +98,11 @@ function previewsToEmoji(m: Element) {
     for (const e of (msg?.embeds ?? []) as any[]) urls.push(e?.url, e?.image?.url, e?.thumbnail?.url);
     urls.push(...(String(msg?.content ?? "").match(/https?:\/\/\S+/g) ?? []));
     const ids: string[] = [];
+    // id -> the link that was sent (Fluxer's emoji server, or another site like Discord's)
+    const src = new Map<string, string>();
     for (const u of urls) {
         const id = u && emojiIdFromSrc(u);
-        if (id && !ids.includes(id)) ids.push(id);
+        if (id && !ids.includes(id)) { ids.push(id); src.set(id, u); }
     }
     const embeds = (msg?.embeds ?? []) as any[];
     const allEmoji = embeds.length > 0 && embeds.every(e => [e?.url, e?.image?.url, e?.thumbnail?.url].some(u => u && emojiIdFromSrc(u)));
@@ -112,7 +114,7 @@ function previewsToEmoji(m: Element) {
     for (const id of ids) {
         const known = EmojiStore.getEmojiById?.(id);
         const img = document.createElement("img");
-        img.src = getEmojiURL({ id, animated: !!known?.animated });
+        img.src = src.get(id) ?? getEmojiURL({ id, animated: !!known?.animated });
         img.className = "equiflux-fake-emoji equiflux-fake-emoji-jumbo";
         img.alt = img.title = `:${known?.name ?? "emoji"}:`;
         img.dataset.equifluxEmoji = id;
