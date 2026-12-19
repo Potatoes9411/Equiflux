@@ -223,7 +223,7 @@ function ThemeOptions({ theme }: { theme: any; }) {
                     {o.type === "range" && (
                         <span className="equiflux-range">
                             <input type="range" min={o.min} max={o.max} value={values[o.id]} onChange={e => set(o.id, Number(e.currentTarget.value))} />
-                            <span>{values[o.id]}%</span>
+                            <span>{values[o.id]}{o.unit ?? "%"}</span>
                         </span>
                     )}
                 </label>

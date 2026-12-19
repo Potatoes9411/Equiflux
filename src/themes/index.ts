@@ -26,7 +26,7 @@ export interface Theme {
 export type ThemeOption =
     | { id: string; label: string; type: "color"; default: string; }
     | { id: string; label: string; type: "boolean"; default: boolean; }
-    | { id: string; label: string; type: "range"; min: number; max: number; default: number; };
+    | { id: string; label: string; type: "range"; min: number; max: number; default: number; unit?: string; };
 
 export interface CustomTheme { id: string; name: string; css: string; }
 

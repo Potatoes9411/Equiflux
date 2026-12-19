@@ -37,7 +37,9 @@ const options = [
     { id: "panel", label: "Panel colour", type: "color", default: "#101418" },
     { id: "text", label: "Text colour", type: "color", default: "#F5F5F7" },
     { id: "link", label: "Link colour", type: "color", default: "#FDA4AF" },
-    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 30, max: 100, default: 40 },
+    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 10, max: 100, default: 45 },
+    { id: "blur", label: "Glass blur", type: "range", min: 0, max: 40, default: 18, unit: "px" },
+    { id: "textShadow", label: "Text shadow (readability)", type: "range", min: 0, max: 100, default: 50 },
     { id: "nebulaOpacity", label: "Nebula brightness", type: "range", min: 0, max: 100, default: 82 },
     { id: "tintNebula", label: "Tint the nebula to the accent colour", type: "boolean", default: true },
     { id: "stars", label: "Twinkling stars", type: "boolean", default: true },
@@ -64,7 +66,10 @@ const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):no
 // Values are from its App.axaml / MainWindow.axaml, described by the session that built it.
 function css(o: Record<string, any>) {
     const A = rgb(o.accent), B = rgb(o.base), P = rgb(o.panel), T = rgb(o.text);
-    const op = Math.max(0.3, Math.min(1, (o.panelOpacity ?? 40) / 100));
+    const op = Math.max(0.1, Math.min(1, (o.panelOpacity ?? 45) / 100));
+    const blur = Math.max(0, o.blur ?? 18), ts = Math.max(0, Math.min(1, (o.textShadow ?? 50) / 100));
+    const frost = blur ? `backdrop-filter: blur(${blur}px) saturate(1.2); -webkit-backdrop-filter: blur(${blur}px) saturate(1.2);` : "";
+    const F = (flx: string) => `[data-flx="${flx}"]`;
     // Panels that float over other content (user area, popouts, menus) are solid, so nothing shows through
     const solid = hex(mix(P, B, 0.3));
     const shift = o.tintNebula ? hue(A) - NEBULA_HUE : 0;
@@ -103,6 +108,13 @@ html, body { background: ${hex(B)} !important; font-family: "Segoe UI", Inter, "
 #root { position: relative; z-index: 1; background: transparent !important; }
 ::selection { background: ${rgba(A, 0.45)}; }
 
+/* Frosted glass: blur the backdrop behind the main areas and every floating surface */
+${F("app.guilds-layout.guild-list")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.user-area-wrapper")},
+${M("Modal.module__surface")}, [role="menu"], ${M("Tooltip.module__tooltip")} { ${frost} }
+${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0.2), Math.min(1, op + 0.3))} !important; }
+${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
+#root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
+
 /* Buttons: white glass with a gradient rim and a 1px top highlight, not accent-coloured */
 ${BTN} { border-radius: 12px !important; }
 ${BTN}${M("Button.module__primary")} {
@@ -125,7 +137,7 @@ ${M("FormInput.module__input")}:focus { border-color: ${W(0.27)} !important; }
 
 /* Floating surfaces: dark glass, gradient rim, deep shadow (solid so nothing bleeds through) */
 ${M("Modal.module__surface")}, [role="menu"] {
-    background: linear-gradient(135deg, ${rgba(mix(P, WHITE, 0.03), 0.97)}, ${rgba(mix(P, BLACK, 0.3), 0.99)}) !important;
+    background: linear-gradient(135deg, ${rgba(mix(P, WHITE, 0.03), blur ? 0.78 : 0.97)}, ${rgba(mix(P, BLACK, 0.3), blur ? 0.88 : 0.99)}) !important;
     border: 1.5px solid ${W(0.14)}; border-image: linear-gradient(135deg, ${W(0.33)}, ${W(0.09)} 50%, ${rim}) 1;
     box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 1px 0 ${W(0.16)} !important; }
 ${M("Modal.module__surface")} { border-image: none; border-radius: 24px !important; }
