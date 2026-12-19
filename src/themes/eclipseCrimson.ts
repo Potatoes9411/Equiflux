@@ -120,19 +120,15 @@ ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0
 ${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
-/* Liquid glass: panes float with a gap around them, rounded on every corner, with a bright curved rim,
+/* Liquid glass (look only; Fluxer's frame sizing is left alone, changing it hid the sidebar and chat): a bright curved rim,
    an inner glow along the top, a soft diagonal sheen and a deep shadow */
-${M("OutlineFrame.module__bounds")} { padding: 8px 10px 10px 8px; box-sizing: border-box; overflow: visible !important; }
 ${M("OutlineFrame.module__frame")} {
-    border-radius: 22px !important; overflow: hidden;
     background:
         radial-gradient(120% 60% at 15% 0%, ${W(0.07)}, transparent 55%),
         linear-gradient(135deg, ${W(0.035)}, transparent 45%, ${W(0.025)}),
         ${rgba(P, op * 0.55)} !important;
     border: 1px solid ${W(0.16)} !important;
     box-shadow: ${LIQUID}, 0 18px 50px rgba(0,0,0,.45) !important; }
-${M("OutlineFrame.module__clip")} { border-radius: 22px !important; }
-${M("OutlineFrame.module__cornerCap")}, ${M("OutlineFrame.module__frameCornerCap")} { display: none !important; }
 :root { --composer-surface-color: transparent; }
 ${M("ChannelChatLayout.module__textareaArea")} > * {
     border-radius: 18px !important;
