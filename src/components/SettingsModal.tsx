@@ -242,7 +242,12 @@ function ThemeOptions({ theme }: { theme: any; }) {
             {opts.map(o => (
                 <label key={o.id} className="equiflux-setting equiflux-setting-inline">
                     <span className="equiflux-setting-label">{o.label}</span>
-                    {o.type === "color" && <input type="color" className="equiflux-color" value={values[o.id]} onChange={e => set(o.id, e.currentTarget.value)} />}
+                    {o.type === "color" && <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+                        <input key={values[o.id]} className="equiflux-input" style={{ width: 90, fontFamily: "monospace" }} defaultValue={values[o.id]} spellCheck={false}
+                            onBlur={e => { const v = e.currentTarget.value.trim().replace(/^#?/, "#"); if (/^#[\da-f]{6}$/i.test(v)) set(o.id, v.toUpperCase()); else e.currentTarget.value = values[o.id]; }}
+                            onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+                        <input type="color" className="equiflux-color" value={values[o.id]} onChange={e => set(o.id, e.currentTarget.value)} />
+                    </span>}
                     {o.type === "boolean" && <Switch checked={!!values[o.id]} label={o.label} onChange={v => set(o.id, v)} />}
                     {o.type === "range" && (
                         <span className="equiflux-range">
