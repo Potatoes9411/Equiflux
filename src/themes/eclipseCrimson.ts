@@ -116,6 +116,25 @@ ${F("app.guilds-layout.user-area-wrapper")} { background: ${rgba(mix(P, BLACK, 0
 ${ts ? `#root { text-shadow: 0 1px ${(2 + ts * 3).toFixed(1)}px rgba(0, 0, 0, ${(ts * 0.85).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
+/* Frosted panes: a faint white frosting over the tinted glass, a bright gradient rim and a 1px top highlight */
+${M("OutlineFrame.module__frame")} {
+    background: linear-gradient(135deg, ${W(0.075)}, ${W(0.02)} 45%, ${W(0.05)}), ${rgba(P, op)} !important;
+    border: 1px solid ${W(0.14)} !important; border-top: 1px solid ${W(0.2)} !important;
+    box-shadow: inset 0 1px 0 ${W(0.12)}, 0 10px 40px rgba(0,0,0,.35); }
+:root { --composer-surface-color: ${W(0.07)}; }
+${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} { background: linear-gradient(180deg, ${W(0.06)}, ${W(0.02)}) !important; }
+
+/* Icon buttons (header, message bar): small glass chips */
+${M("ChannelHeader.module__iconButtonDefault")}, ${M("ChannelHeader.module__iconButtonSelected")}, ${M("TextareaButton.module__button")} {
+    border-radius: 10px !important; transition: background .15s, box-shadow .15s; }
+${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.module__button")}:hover, ${M("ChannelHeader.module__iconButtonSelected")} {
+    background: linear-gradient(135deg, ${W(0.2)}, ${W(0.07)} 50%, ${W(0.14)}) !important;
+    box-shadow: inset 0 1px 0 ${W(0.18)}, 0 0 0 1px ${W(0.14)}; }
+
+/* Menus and tooltips: a light blur (the settings window stays solid) */
+[role="menu"], ${M("Tooltip.module__tooltip")} {
+    ${blur ? `backdrop-filter: blur(8px) saturate(1.2); background-color: ${rgba(mix(P, BLACK, 0.15), 0.86)} !important;` : ""} }
+
 /* Windows that fade in and out (settings, dialogs) are solid: see-through ones left a lagging box when closing */
 ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { background-color: ${solid} !important; }
 
@@ -140,7 +159,7 @@ ${M("FormInput.module__input")} { background: rgba(0,0,0,.18) !important; border
 ${M("FormInput.module__input")}:focus { border-color: ${W(0.27)} !important; }
 
 /* Floating surfaces: dark glass, gradient rim, deep shadow (solid so nothing bleeds through) */
-${M("Modal.module__surface")}, [role="menu"] {
+${M("Modal.module__surface")} {
     background: linear-gradient(135deg, ${hex(mix(P, WHITE, 0.03))}, ${hex(mix(P, BLACK, 0.3))}) !important;
     border: 1.5px solid ${W(0.14)}; border-image: linear-gradient(135deg, ${W(0.33)}, ${W(0.09)} 50%, ${rim}) 1;
     box-shadow: 0 26px 70px rgba(0,0,0,.72), inset 0 1px 0 ${W(0.16)} !important; }
@@ -159,7 +178,7 @@ ${M("Tooltip.module__tooltip")} { background: rgba(26,31,38,.95) !important; bor
 #equiflux-eclipse { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: ${hex(B)}; }
 #equiflux-eclipse > * { position: absolute; inset: -3%; background-size: cover; background-position: center; will-change: opacity; }
 #equiflux-eclipse .nebula { opacity: ${(o.nebulaOpacity ?? 82) / 100}; filter: hue-rotate(${shift.toFixed(1)}deg)${o.tintNebula ? ` saturate(${Math.min(1, sat(A) / sat(rgb("#E11D48"))).toFixed(2)})` : ""}${blur ? ` blur(${(blur / 2).toFixed(1)}px)` : ""}; }
-#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${blur ? `filter: blur(${(blur / 8).toFixed(1)}px);` : ""} ${o.stars ? "" : "display: none;"} }
+#equiflux-eclipse .stars { opacity: .6; transform: scale(1.06); ${blur ? `filter: blur(${(blur / 5).toFixed(1)}px);` : ""} ${o.stars ? "" : "display: none;"} }
 #equiflux-eclipse .vignette { inset: 0; background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, ${rgba(mix(B, BLACK, 0.2), 0.333)} 100%); }
 #equiflux-eclipse .diffusion { inset: 0; background: rgba(0, 0, 0, .094); }
 #equiflux-eclipse .rim { inset: 0; border: 1px solid transparent; border-radius: 0;
