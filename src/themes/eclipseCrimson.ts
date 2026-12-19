@@ -132,8 +132,26 @@ ${M("OutlineFrame.module__frame")} {
 :root { --composer-surface-color: transparent; }
 ${M("ChannelChatLayout.module__textareaArea")} > * {
     border-radius: 18px !important;
-    background: linear-gradient(135deg, ${W(0.13)}, ${W(0.04)} 50%, ${W(0.09)}) !important;
+    background: linear-gradient(135deg, ${W(0.13)}, ${W(0.04)} 50%, ${W(0.09)}), ${rgba(mix(P, BLACK, 0.3), 0.86)} !important;
     box-shadow: ${LIQUID} !important; }
+/* Reply bar, attachment tray and "is typing" line sit over the chat: give them a backing so text under them can't show through */
+${M("ChannelAttachmentArea.module__channelAttachmentArea")} { background: transparent !important; }
+${M("TypingUsers.module__typing")}, ${M("TypingUsers.module__composerStatus")} {
+    background: ${rgba(mix(P, BLACK, 0.3), 0.8)} !important; border-radius: 10px 10px 0 0; padding-inline: 8px; }
+
+/* Side panels (channels, DMs, members): liquid glass panes */
+${F("app.channel-list-content.sidebar")}, ${M("DirectMessageList.module__dmChannelList")}, ${M("MemberListContainer.module__memberListContainer")} {
+    background: linear-gradient(160deg, ${W(0.06)}, transparent 40%, ${W(0.03)}), ${rgba(P, op * 0.5)} !important;
+    box-shadow: inset 1px 0 0 ${W(0.1)}, inset -1px 0 0 ${W(0.06)} !important; }
+
+/* Channel, DM and member rows: glass chips on hover, a brighter liquid chip when selected */
+${M("ChannelItem.module__channelItemCore")}, ${M("DirectMessageList.module__dmItem")}, ${M("DirectMessageList.module__clickableItem")}, ${M("MemberListItem.module__content")} {
+    border-radius: 10px !important; transition: background .15s, box-shadow .15s; }
+${M("ChannelItem.module__channelItemCoreHovered")}, ${M("ChannelItem.module__channelItemCore")}:hover, ${M("DirectMessageList.module__dmItem")}:hover,
+${M("DirectMessageList.module__clickableItem")}:hover, ${M("MemberListItem.module__content")}:hover {
+    background: linear-gradient(135deg, ${W(0.12)}, ${W(0.04)} 50%, ${W(0.08)}) !important; box-shadow: 0 0 0 1px ${W(0.1)} !important; }
+${M("ChannelItem.module__channelItemCoreSelected")}, ${M("DirectMessageList.module__dmItemSelected")}, ${M("DirectMessageList.module__clickableItemSelected")} {
+    background: linear-gradient(135deg, ${W(0.22)}, ${W(0.07)} 50%, ${W(0.15)}) !important; box-shadow: ${LIQUID}, 0 0 0 1px ${W(0.16)} !important; }
 ${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} { background: linear-gradient(180deg, ${W(0.07)}, transparent) !important; }
 
 /* Icon buttons (header, message bar): small glass chips */

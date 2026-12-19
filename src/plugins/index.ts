@@ -33,6 +33,8 @@ import textReplace from "./textReplace";
 import alwaysAnimate from "./alwaysAnimate";
 import noTypingAnimation from "./noTypingAnimation";
 import snowfall from "./snowfall";
+import autoGrammar from "./autoGrammar";
+import writeUpperCase from "./writeUpperCase";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -57,6 +59,8 @@ const list: Plugin[] = [
     alwaysAnimate,
     noTypingAnimation,
     snowfall,
+    autoGrammar,
+    writeUpperCase,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,
