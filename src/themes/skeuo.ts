@@ -119,7 +119,9 @@ ${each(sel, ":active:not(:disabled)")}, ${each(sel, ":disabled")} { background: 
         M("FormCombobox.module__itemHighlighted"), M("MessageSearchBar.module__optionActive"), M("ContextMenu.module__item") + "[data-highlighted]"];
     const tabs = [M("Tabs.module__tab"), M("SegmentedTabs.module__tab"), M("ExpressionPickerPopout.module__tab")];
     const tabsOn = [M("Tabs.module__selected"), M("SegmentedTabs.module__tabActive"), M("ExpressionPickerPopout.module__tabActive")];
-    const guildIcons = [M("GuildsLayout.module__guildIcon"), M("GuildsLayout.module__fluxerButton"), M("GuildsLayout.module__createGuildButton"), M("GuildFolderItem.module__folderHeaderButton")];
+    // Icons with a picture only get the frame and shape: a background rule would wipe the picture itself
+    const pictureIcons = [M("GuildsLayout.module__guildIcon")];
+    const guildIcons = [M("GuildsLayout.module__guildIconNoImage"), M("GuildsLayout.module__fluxerButton"), M("GuildsLayout.module__createGuildButton"), M("GuildFolderItem.module__folderHeaderButton")];
 
     return `
 /* ---------- Variables ---------- */
@@ -222,9 +224,12 @@ ${M("ScrollerTrack.module__thumb")}:hover { background-color: rgba(200,200,200,0
 ${list(...guildIcons)} {
     background: linear-gradient(to top, transparent 5%, rgb(36,36,38) 100%) !important; background-color: rgb(67,69,74) !important; color: #fff !important;
     border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(230,230,230,0.8), inset 0 0 0 2px rgba(0,0,0,0.6) !important; transition: background .2s ease-out, border-radius .2s ease-out !important; }
-${each(guildIcons, ":hover")}, ${M("GuildsLayout.module__guildIconSelected")}, ${M("GuildsLayout.module__fluxerButtonIconSelected")} {
+${each(guildIcons, ":hover")}, ${M("GuildsLayout.module__guildIconNoImage")}${M("GuildsLayout.module__guildIconSelected")}, ${M("GuildsLayout.module__fluxerButtonIconSelected")} {
     border-radius: 5px !important; background: linear-gradient(to top, transparent 5%, ${hex(mix(A, BLACK, 0.55))} 100%) !important; background-color: ${hex(mix(A, WHITE, 0.3))} !important; }
 ${each(guildIcons, ":active")} { border-radius: 5px !important; background: linear-gradient(to top, transparent 5%, ${hex(mix(A, BLACK, 0.85))} 100%) !important; background-color: ${hex(mix(A, WHITE, 0.15))} !important; margin-top: 1px; }
+${list(...pictureIcons)} { box-shadow: inset 0 0 0 1px rgba(230,230,230,0.8), inset 0 0 0 2px rgba(0,0,0,0.6), 0 0 4px rgba(0,0,0,.5) !important; transition: border-radius .2s ease-out !important; }
+${each(pictureIcons, ":hover")} { border-radius: 5px !important; }
+${M("GuildsLayout.module__guildIconSelected")} { border-radius: 5px !important; }
 ${M("GuildsLayout.module__guildIcon")} img, ${M("GuildsLayout.module__guildIcon")}:has(img) { transition: border-radius .2s ease-out !important; }
 ${M("GuildsLayout.module__guildIcon")}:hover img, ${M("GuildsLayout.module__guildIconSelected")} img { border-radius: 5px !important; }
 ${M("GuildsLayout.module__guildDivider")} { background: ${line} !important; box-shadow: 0 1px 0 #000; }
