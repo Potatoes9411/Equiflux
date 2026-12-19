@@ -28,6 +28,8 @@ function Switch({ checked, disabled, onChange, label }: { checked: boolean; disa
 }
 
 function SettingInput({ plugin, id, def }: { plugin: Plugin; id: string; def: PluginSettingDef; }) {
+    // Redraw when this (or any) setting changes; without it a switch saved but kept showing the old state
+    useSettings();
     const store = plugin.settings!.store as Record<string, any>;
     const value = store[id];
     const set = (v: any) => {
