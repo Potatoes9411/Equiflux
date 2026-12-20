@@ -36,6 +36,7 @@ import snowfall from "./snowfall";
 import autoGrammar from "./autoGrammar";
 import writeUpperCase from "./writeUpperCase";
 import squareAvatars from "./squareAvatars";
+import keyboardSounds from "./keyboardSounds";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -63,6 +64,7 @@ const list: Plugin[] = [
     autoGrammar,
     writeUpperCase,
     squareAvatars,
+    keyboardSounds,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,
