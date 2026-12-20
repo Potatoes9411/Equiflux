@@ -4,6 +4,7 @@
  */
 
 import { definePluginSettings } from "../api/Settings";
+import { quickToggle } from "../utils/quickToggle";
 import definePlugin, { OptionType } from "../utils/types";
 
 // Common texting shorthand -> full words. Matched as whole words, case-insensitive.
@@ -31,6 +32,11 @@ const GRAMMAR: Record<string, string> = {
 };
 
 const settings = definePluginSettings({
+    active: {
+        type: OptionType.BOOLEAN,
+        description: "Change your messages. Alt+Shift+G switches this on or off from anywhere." ,
+        default: true,
+    },
     shorthand: { type: OptionType.BOOLEAN, description: "Expand texting shorthand (u → you, idk → I don't know, rn → right now…)", default: true },
     grammar: { type: OptionType.BOOLEAN, description: "Fix common mistakes (i → I, dont → don't, alot → a lot…)", default: true },
     punctuate: { type: OptionType.BOOLEAN, description: "End sentences with a full stop (or ? for questions)", default: true },
@@ -84,6 +90,10 @@ export default definePlugin({
     tags: ["Chat", "Utility"],
     authors: [{ name: "Equiflux" }],
     settings,
-    onBeforeMessageSend(_, msg) { msg.content = fix(msg.content); },
+    start() { this.stopToggle = quickToggle("AutoGrammar", "G", settings.store); },
+    stop() { this.stopToggle?.(); },
+    stopToggle: undefined as undefined | (() => void),
+
+    onBeforeMessageSend(_, msg) { if (settings.store.active) msg.content = fix(msg.content); },
     onBeforeMessageEdit(_cid, _mid, msg) { msg.content = fix(msg.content); },
 });

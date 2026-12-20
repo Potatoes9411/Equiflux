@@ -91,11 +91,15 @@ function PluginCard({ plugin }: { plugin: Plugin; }) {
     const locked = !!plugin.required || !!plugin.isDependency;
     const settingEntries = Object.entries(plugin.settings?.def ?? {}).filter(([, d]) => !d.hidden);
     const restartPending = pluginsWithRestartPending.has(plugin.name);
+    const [, setFavTick] = React.useState(0);
+    const fav = (Settings.favoritePlugins ?? []).includes(plugin.name);
 
     return (
         <div className={"equiflux-card" + (enabled ? " equiflux-card-enabled" : "")}>
             <div className="equiflux-card-header">
                 <div className="equiflux-card-title">
+                    <button type="button" className={"equiflux-fav" + (fav ? " equiflux-fav-on" : "")} title={fav ? "Unfavourite" : "Favourite: keep at the top"} aria-pressed={fav}
+                        onClick={() => { const f = Settings.favoritePlugins ?? []; Settings.favoritePlugins = fav ? f.filter(n => n !== plugin.name) : [...f, plugin.name]; setFavTick(t => t + 1); }}>{fav ? "\u2605" : "\u2606"}</button>
                     <strong>{plugin.name}</strong>
                     {restartPending && <span className="equiflux-badge">Reload needed</span>}
                     {restartPending && <button type="button" className="equiflux-button equiflux-button-small" onClick={() => location.reload()}>Reload</button>}
@@ -149,10 +153,11 @@ export function PluginsTab() {
     usePluginChanges();
     const [query, setQuery] = React.useState("");
     const q = query.toLowerCase();
+    const favs = useSettings().favoritePlugins ?? [];
     const list = Object.values(plugins)
         .filter(p => !p.tags?.includes("API") || p.name.toLowerCase().includes(q))
         .filter(p => !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.tags?.some(t => t.toLowerCase().includes(q)))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort((a, b) => Number(favs.includes(b.name)) - Number(favs.includes(a.name)) || a.name.localeCompare(b.name));
 
     return (
         <>

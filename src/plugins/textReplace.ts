@@ -7,6 +7,7 @@
 
 import type { MessageObject } from "../api/MessageEvents";
 import { definePluginSettings } from "../api/Settings";
+import { quickToggle } from "../utils/quickToggle";
 import definePlugin, { Devs, OptionType } from "../utils/types";
 import { React } from "../webpack/common";
 
@@ -79,6 +80,11 @@ function Tester() {
 }
 
 const settings = definePluginSettings({
+    active: {
+        type: OptionType.BOOLEAN,
+        description: "Change your messages. Alt+Shift+R switches this on or off from anywhere." ,
+        default: true,
+    },
     editor: {
         type: OptionType.CUSTOM,
         description: "Replacement rules",
@@ -135,11 +141,15 @@ export default definePlugin({
 .equiflux-tr-result { padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,.2); white-space: pre-wrap; word-break: break-word; }
 `,
 
+    start() { this.stopToggle = quickToggle("TextReplace", "R", settings.store); },
+    stop() { this.stopToggle?.(); },
+    stopToggle: undefined as undefined | (() => void),
+
     onBeforeMessageSend(_, msg) {
-        onSend(msg);
+        if (settings.store.active) onSend(msg);
     },
 
     onBeforeMessageEdit(_cid, _mid, msg) {
-        onSend(msg);
+        if (settings.store.active) onSend(msg);
     },
 });

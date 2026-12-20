@@ -22,6 +22,7 @@ export interface SettingsData {
     quickCss: string;
     /** Desktop only: download new Equiflux releases in the background */
     autoUpdate: boolean;
+    favoritePlugins: string[];
     plugins: Record<string, PluginSettings>;
     /** Ids of the themes that are switched on */
     enabledThemes: string[];
@@ -35,6 +36,7 @@ const defaults: SettingsData = {
     useQuickCss: true,
     quickCss: "",
     autoUpdate: true,
+    favoritePlugins: [],
     plugins: {},
     enabledThemes: [],
     customThemes: [],

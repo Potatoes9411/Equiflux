@@ -145,3 +145,7 @@
 .equiflux-savebar-dirty { border-color: var(--brand-primary, #a855f7); color: var(--text-primary, #fff); }
 .equiflux-savebar button { padding: 6px 14px; border-radius: 8px; border: none; cursor: pointer; background: var(--brand-primary, #a855f7); color: #fff; font-weight: 600; }
 .equiflux-savebar button:disabled { opacity: .6; cursor: default; }
+
+.equiflux-fav { background: none; border: 0; padding: 0 4px 0 0; cursor: pointer; font-size: 18px; line-height: 1; color: var(--text-tertiary, #949ba4); }
+.equiflux-fav-on { color: #F0B232; }
+.equiflux-fav:hover { color: #F0B232; }
