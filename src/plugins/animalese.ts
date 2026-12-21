@@ -5,6 +5,7 @@
  */
 
 import { definePluginSettings } from "../api/Settings";
+import { isDnd } from "../utils/dnd";
 import definePlugin, { OptionType } from "../utils/types";
 import { SelectedChannelStore, UserStore } from "../webpack/common";
 
@@ -127,7 +128,7 @@ export default definePlugin({
             if (!m?.content) return;
             if (settings.store.ignoreSelf && m.author?.id === UserStore.currentUserId) return;
             if (settings.store.onlyCurrentChannel && m.channel_id !== SelectedChannelStore.currentChannelId) return;
-            if (!document.hasFocus()) return;
+            if (!document.hasFocus() || isDnd()) return;
             speak(m.content, m.author?.id);
         },
     },

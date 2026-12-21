@@ -5,6 +5,7 @@
  */
 
 import { definePluginSettings } from "../api/Settings";
+import { isDnd } from "../utils/dnd";
 import definePlugin, { Devs, OptionType } from "../utils/types";
 import { SelectedChannelStore, UserStore } from "../webpack/common";
 
@@ -58,6 +59,7 @@ function count(text: string) {
 }
 
 function play(times: number) {
+    if (isDnd()) return;
     for (let i = 0; i < times; i++) setTimeout(boom, i * 300);
 }
 

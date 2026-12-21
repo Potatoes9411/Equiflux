@@ -8,12 +8,15 @@ import { Menu } from "../api/ContextMenu";
 import { definePluginSettings } from "../api/Settings";
 import { showToast } from "../api/Toasts";
 import { openModal } from "../components/Modal";
+import { isDnd } from "../utils/dnd";
 import definePlugin, { OptionType } from "../utils/types";
 import { React, UserStore } from "../webpack/common";
-import { findByPropsLazy } from "../webpack/webpack";
+import { findLazy } from "../webpack/webpack";
 
 // Fluxer's own REST client (the one it uses to open DMs), so requests carry the normal login
-const Rest: { post(url: string, opts?: { body?: any; }): Promise<{ body: any; }>; } = findByPropsLazy("post", "get", "put", "patch", "delete", "dispatch");
+const Rest: { post(url: string, opts?: { body?: any; }): Promise<{ body: any; }>; } = findLazy(m => m && typeof m === "object" && !(m instanceof Map)
+    && ["post", "get", "put", "patch", "delete", "dispatch"].every(k => typeof m[k] === "function")
+    && /dispatch\(/.test(String(m.post)));
 
 // An invisible marker at the end of the message tells Equiflux it's a poke
 const MARK = "\u2063\u2064\u2063";
@@ -82,7 +85,7 @@ function onPoked(m: any) {
     const author = m.author;
     const name = nameOf(UserStore.getUser(author.id) ?? author);
     dmChannels.set(author.id, m.channel_id);
-    if (settings.store.sound) pop();
+    if (settings.store.sound && !isDnd()) pop();
     if (!settings.store.popup) return showToast(`${name} poked you!`, "info", 6000);
     openModal("👉 Poke!", close => (
         <div style={{ display: "grid", gap: 14, justifyItems: "center", padding: "8px 0" }}>
