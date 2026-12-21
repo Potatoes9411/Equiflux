@@ -86,11 +86,11 @@ function css(o: Record<string, any>) {
     --text-primary: #EDEDF0 !important; --text-chat: #E4E4E8 !important;
     --text-secondary: #A7A7B0 !important; --text-tertiary: #7A7A84 !important;
     --text-link: ${rgba(A, 1)} !important;
-    --background-primary: rgba(0,0,0,.55) !important;
-    --background-secondary: rgba(4,4,6,.6) !important;
+    --background-primary: ${g.pane(op * 0.3)} !important;
+    --background-secondary: ${g.pane(op * 0.5)} !important;
     --background-secondary-alt: #050507 !important;
     --background-secondary-lighter: transparent !important;
-    --background-tertiary: #000 !important;
+    --background-tertiary: ${g.pane(op * 0.5)} !important;
     --background-modifier-hover: rgba(255,255,255,.04) !important;
     --background-modifier-selected: ${rgba(A, 0.22)} !important;
     --composer-surface-color: #050507 !important;
@@ -99,6 +99,8 @@ html, body { background: #000 !important; }
 #root { position: relative; z-index: 1; background: transparent !important; }
 ${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
 ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: transparent !important; }
+/* Chat and DM layers stacked into solid black over the sky */
+${F("channel.channel-chat-layout.container")}, [data-flx^="channel.direct-message.dm-layout"], [data-flx^="channel.channel-layout"], [data-flx^="guild."][data-flx*="layout"] { background: transparent !important; }
 ${ts ? `#root { text-shadow: 0 1px 1px rgba(0,0,0,${(ts * 0.9).toFixed(2)}), 0 0 ${(3 + ts * 3).toFixed(1)}px rgba(0,0,0,${(ts * 0.45).toFixed(2)}); }
 #root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
