@@ -37,6 +37,10 @@ import autoGrammar from "./autoGrammar";
 import writeUpperCase from "./writeUpperCase";
 import squareAvatars from "./squareAvatars";
 import keyboardSounds from "./keyboardSounds";
+import friendOnlineNotifier from "./friendOnlineNotifier";
+import animalese from "./animalese";
+import translate from "./translate";
+import bypassStatus from "./bypassStatus";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -65,6 +69,10 @@ const list: Plugin[] = [
     writeUpperCase,
     squareAvatars,
     keyboardSounds,
+    friendOnlineNotifier,
+    animalese,
+    translate,
+    bypassStatus,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,

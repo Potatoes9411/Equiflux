@@ -100,6 +100,18 @@ ipcMain.handle("equiflux:fetchSound", async (_e, url) => {
     return new Uint8Array(await res.arrayBuffer());
 });
 
+// Translate: Google's free translate endpoint (Fluxer's CSP blocks it in the page). Only this host, only text.
+ipcMain.handle("equiflux:translate", async (_e, text, to) => {
+    text = String(text ?? "").slice(0, 5000);
+    to = /^[a-zA-Z-]{2,10}$/.test(to) ? to : "en";
+    if (!text.trim()) return { text: "", from: "" };
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=auto&tl=" + encodeURIComponent(to) + "&q=" + encodeURIComponent(text);
+    const res = await net.fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    return { text: (data?.[0] ?? []).map(p => p?.[0] ?? "").join(""), from: String(data?.[2] ?? "") };
+});
+
 // BigFileUpload: send a file to catbox.moe or litterbox (Fluxer's CSP blocks them in the page). Only those two hosts.
 const UPLOAD_HOSTS = {
     catbox: { url: "https://catbox.moe/user/api.php", max: 200 * 1024 * 1024 },

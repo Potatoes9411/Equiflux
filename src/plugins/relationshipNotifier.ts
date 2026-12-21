@@ -17,6 +17,8 @@ const Relationships: { getRelationship(id: string): any; } = findStoreLazy("getR
 const settings = definePluginSettings({
     friends: { description: "Notify when a friend removes you", type: OptionType.BOOLEAN, default: true },
     friendRequests: { description: "Notify when someone cancels their friend request to you", type: OptionType.BOOLEAN, default: false },
+    newRequests: { description: "Notify when someone sends you a friend request", type: OptionType.BOOLEAN, default: true },
+    accepted: { description: "Notify when someone accepts your friend request", type: OptionType.BOOLEAN, default: true },
     servers: { description: "Notify when you're removed from a community (kicked, banned, or it was deleted)", type: OptionType.BOOLEAN, default: true },
     groups: { description: "Notify when you're removed from a group DM", type: OptionType.BOOLEAN, default: true },
     desktopNotification: { description: "Also show a Windows/Linux notification, not just a message in Fluxer", type: OptionType.BOOLEAN, default: true },
@@ -46,15 +48,36 @@ function userName(id: string, fallback?: any) {
 
 let unintercept: (() => void) | undefined;
 
+// Our own record of relationship types, from READY and later events, in case Fluxer's store has already dropped the entry
+const known = new Map<string, { type: number; user?: any; }>();
+function track(r: any) { if (r?.id != null) known.set(String(r.id), { type: Number(r.type), user: r.user }); }
+
 function intercept(type: string, data: any) {
     switch (type) {
+        case "READY":
+            known.clear();
+            for (const r of data?.relationships ?? []) track(r);
+            return;
+        case "RELATIONSHIP_ADD":
+        case "RELATIONSHIP_UPDATE": {
+            const id = String(data?.id ?? "");
+            const before = known.get(id)?.type;
+            track(data);
+            const t = Number(data?.type);
+            if (t === 3 && before !== 3 && settings.store.newRequests) notify(`${userName(id, data.user)} sent you a friend request.`);
+            else if (t === 1 && before === 4 && settings.store.accepted) notify(`${userName(id, data.user)} accepted your friend request.`);
+            return;
+        }
         case "RELATIONSHIP_REMOVE": {
-            const id: string = data?.id;
+            const id: string = String(data?.id ?? "");
             let rel: any;
             try { rel = id && Relationships.getRelationship(id); } catch (e) { console.warn("[Equiflux] RelationshipNotifier:", e); }
+            const mine = known.get(id);
+            known.delete(id);
+            if (!rel && mine) rel = { type: mine.type, userId: id, user: mine.user };
             if (!rel || byMe(id)) return;
-            if (rel.type === 1 && settings.store.friends) notify(`${userName(rel.userId ?? id)} removed you as a friend.`);
-            else if (rel.type === 3 && settings.store.friendRequests) notify(`${userName(rel.userId ?? id)} cancelled their friend request.`);
+            if (rel.type === 1 && settings.store.friends) notify(`${userName(rel.userId ?? id, rel.user)} removed you as a friend.`);
+            else if (rel.type === 3 && settings.store.friendRequests) notify(`${userName(rel.userId ?? id, rel.user)} cancelled their friend request.`);
             return;
         }
         case "GUILD_DELETE": {
@@ -75,7 +98,7 @@ function intercept(type: string, data: any) {
 
 export default definePlugin({
     name: "RelationshipNotifier",
-    description: "Tells you when a friend removes you, or you're removed from a community or group DM.",
+    description: "Tells you about friend requests, when a friend removes you, or you're removed from a community or group DM.",
     authors: [Devs.Equiflux],
     tags: ["Friends", "Notifications"],
     dependencies: ["GatewayAPI"],
