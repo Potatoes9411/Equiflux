@@ -159,6 +159,14 @@ ipcMain.handle("equiflux:behindWindow", async e => {
 });
 
 // Translate: Google's free translate endpoint (Fluxer's CSP blocks it in the page). Only this host, only text.
+// Changelog: the release list (version, date, notes) from GitHub
+ipcMain.handle("equiflux:releases", async () => {
+    if (!REPO.includes("/")) return [];
+    const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases?per_page=60`, { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()).map(r => ({ tag: String(r.tag_name), name: String(r.name || r.tag_name), date: String(r.published_at || ""), body: String(r.body || ""), url: String(r.html_url) }));
+});
+
 ipcMain.handle("equiflux:translate", async (_e, text, to) => {
     text = String(text ?? "").slice(0, 5000);
     to = /^[a-zA-Z-]{2,10}$/.test(to) ? to : "en";

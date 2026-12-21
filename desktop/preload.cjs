@@ -28,6 +28,7 @@ if (location.protocol === "fluxer-app:") {
             behindWindow: () => ipcRenderer.invoke("equiflux:behindWindow"),
             windowHole: rects => ipcRenderer.invoke("equiflux:windowHole", rects),
             fetchMedia: url => ipcRenderer.invoke("equiflux:fetchMedia", url),
+            releases: () => ipcRenderer.invoke("equiflux:releases"),
             translate: (text, to) => ipcRenderer.invoke("equiflux:translate", text, to),
             // Theme images that ship next to Equiflux.js, as data: URLs (Fluxer's CSP allows data: images)
             readAsset: name => {

@@ -9,7 +9,7 @@ import { OptionType, Plugin, PluginSettingDef } from "../utils/types";
 import { React, ReactDOMClient } from "../webpack/common";
 import { allThemes, builtInThemes, optionValues, setThemeEnabled, setThemeOptions, themeOptions } from "../themes";
 
-type Tab = "plugins" | "themes" | "css" | "about";
+type Tab = "plugins" | "themes" | "css" | "changelog" | "about";
 
 function Switch({ checked, disabled, onChange, label }: { checked: boolean; disabled?: boolean; onChange(v: boolean): void; label: string; }) {
     return (
@@ -339,6 +339,42 @@ export function ThemesTab() {
     );
 }
 
+export type Release = { tag: string; name: string; date: string; body: string; url: string; };
+/** Release notes markdown -> simple React: bullets, nesting, **bold** and `code` */
+function Notes({ text }: { text: string; }) {
+    const inline = (t: string) => t.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) =>
+        p.startsWith("**") ? <b key={i}>{p.slice(2, -2)}</b> : p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code> : p);
+    return <div className="equiflux-notes">{text.split(/\r?\n/).filter(l => l.trim()).map((l, i) => {
+        const m = /^(\s*)(?:[-*]|\d+\.)\s+(.*)$/.exec(l);
+        const depth = m ? Math.floor(m[1].replace(/\t/g, "    ").length / 2) : 0;
+        return <div key={i} style={{ paddingLeft: m ? 14 + depth * 16 : 0, position: "relative" }}>
+            {m && <span style={{ position: "absolute", left: depth * 16, opacity: .6 }}>•</span>}{inline(m ? m[2] : l.replace(/^#+\s*/, ""))}</div>;
+    })}</div>;
+}
+
+export function ChangelogTab() {
+    const [list, setList] = React.useState<Release[] | null>(null);
+    const [err, setErr] = React.useState("");
+    React.useEffect(() => {
+        const n = (window as any).EquifluxNative;
+        if (!n?.releases) { setErr("Update Equiflux's loader (reinstall) to see the changelog here."); return; }
+        n.releases().then(setList, (e: any) => setErr(String(e?.message ?? e)));
+    }, []);
+    const current = (window as any).Equiflux?.version;
+    if (err) return <div className="equiflux-card">Couldn't load the changelog: {err}</div>;
+    if (!list) return <div className="equiflux-card">Loading changelog…</div>;
+    return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {list.map(r => <div key={r.tag} className="equiflux-card">
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
+                <b style={{ fontSize: 16 }}>{r.tag}</b>
+                {current && r.tag.replace(/^v/, "") === current && <span className="equiflux-primary" style={{ fontSize: 11, padding: "1px 6px", borderRadius: 6 }}>installed</span>}
+                <span style={{ opacity: .6, fontSize: 12, marginLeft: "auto" }}>{r.date ? new Date(r.date).toLocaleString() : ""}</span>
+            </div>
+            <Notes text={r.body || "No notes."} />
+        </div>)}
+    </div>;
+}
+
 export function AboutTab() {
     return (
         <div className="equiflux-about">
@@ -366,7 +402,7 @@ function SettingsModal({ onClose }: { onClose(): void; }) {
         return () => document.removeEventListener("keydown", onKey, true);
     }, []);
 
-    const tabs: [Tab, string][] = [["plugins", "Plugins"], ["themes", "Themes"], ["css", "QuickCSS"], ["about", "About"]];
+    const tabs: [Tab, string][] = [["plugins", "Plugins"], ["themes", "Themes"], ["css", "QuickCSS"], ["changelog", "Changelog"], ["about", "About"]];
 
     return (
         <div className="equiflux-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
@@ -386,6 +422,7 @@ function SettingsModal({ onClose }: { onClose(): void; }) {
                     {tab === "plugins" && <PluginsTab />}
                     {tab === "themes" && <ThemesTab />}
                     {tab === "css" && <CssTab />}
+                    {tab === "changelog" && <ChangelogTab />}
                     {tab === "about" && <AboutTab />}
                 </div>
             </div>
