@@ -169,10 +169,8 @@ ${M("Message.module__messageMentioned")} { background: ${rgba(A, 0.1)} !importan
 ${skyBlur ? `#equiflux-onyx .moon, #equiflux-onyx .star { filter: blur(${(skyBlur / 3).toFixed(1)}px); }` : ""}
 #equiflux-onyx .moon { display: ${o.moon ? "block" : "none"}; position: absolute; top: 7%; right: 9%; width: ${size}px; height: ${size}px; border-radius: 50%;
     background: radial-gradient(circle at 38% 36%, rgba(235,235,245,${0.55 * glow + 0.2}) 0%, rgba(180,182,195,${0.45 * glow + 0.15}) 45%, rgba(110,112,125,${0.4 * glow + 0.12}) 70%, rgba(60,60,70,${0.3 * glow + 0.1}) 100%);
-    box-shadow: 0 0 ${size * 0.4}px ${size * 0.08}px rgba(200,205,225,${0.18 * glow}), 0 0 ${size}px ${size * 0.3}px rgba(150,160,200,${0.08 * glow}); }
-#equiflux-onyx .moon::before, #equiflux-onyx .moon::after { content: ""; position: absolute; border-radius: 50%; background: rgba(40,40,50,.28); }
-#equiflux-onyx .moon::before { width: 22%; height: 22%; top: 30%; left: 52%; box-shadow: -${size * 0.3}px ${size * 0.25}px 0 -${size * 0.03}px rgba(40,40,50,.22); }
-#equiflux-onyx .moon::after { width: 12%; height: 12%; top: 62%; left: 62%; }
+    box-shadow: 0 0 ${size * 0.4}px ${size * 0.08}px rgba(210,220,245,${0.22 * glow}), 0 0 ${size}px ${size * 0.3}px rgba(150,160,200,${0.08 * glow}); }
+#equiflux-onyx .moon svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: ${(0.55 + glow * 0.45).toFixed(2)}; }
 #equiflux-onyx .star { display: ${o.stars ? "block" : "none"}; position: absolute; border-radius: 50%; background: #fff; animation: onyx-twinkle var(--d) ease-in-out infinite; animation-delay: var(--delay); opacity: ${sb * 0.6}; }
 @keyframes onyx-twinkle { 0%, 100% { opacity: ${sb * 0.25}; } 50% { opacity: ${sb}; } }
 #equiflux-onyx .shooter { display: ${o.shootingStars ? "block" : "none"}; position: absolute; height: 1px; width: 140px; opacity: 0;
@@ -181,6 +179,34 @@ ${skyBlur ? `#equiflux-onyx .moon, #equiflux-onyx .star { filter: blur(${(skyBlu
 #equiflux-onyx.paused * { animation-play-state: paused !important; }
 `;
 }
+
+// A detailed moon: shaded sphere, dark maria, craters with lit rims, rays, grainy surface and a soft terminator
+const crater = (x: number, y: number, r: number, k = 1) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#oc)" opacity="${(0.5 * k).toFixed(2)}" transform="rotate(${(x * 7) % 360} ${x} ${y}) scale(1 ${(0.85 + (y % 7) / 40).toFixed(2)})" transform-origin="${x} ${y}"/>` +
+    `<circle cx="${x - r * 0.12}" cy="${y - r * 0.12}" r="${r * 0.92}" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="${Math.max(0.4, r * 0.12).toFixed(2)}" stroke-dasharray="${(r * 2.2).toFixed(1)} ${(r * 4).toFixed(1)}" transform="rotate(200 ${x} ${y})"/>`;
+const CRATERS: [number, number, number, number?][] = [
+    [62, 30, 7], [30, 62, 5], [70, 68, 9], [45, 78, 3.5], [24, 38, 3], [56, 50, 2.5], [80, 44, 4], [38, 24, 2.2],
+    [66, 82, 2.6], [18, 52, 2], [50, 18, 1.8], [84, 60, 2.2], [42, 56, 1.6], [28, 80, 1.8], [74, 22, 1.5], [58, 64, 1.4],
+    [34, 44, 1.2, 0.8], [48, 36, 1.1, 0.8], [62, 42, 1, 0.8], [22, 70, 1.3, 0.8], [78, 78, 1.2, 0.8], [52, 88, 1.4, 0.8],
+];
+const MOON_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>
+<radialGradient id="ob" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#F1F1F6"/><stop offset=".5" stop-color="#C9CAD3"/><stop offset=".85" stop-color="#8D8F9C"/><stop offset="1" stop-color="#5A5C68"/></radialGradient>
+<radialGradient id="oc" cx="60%" cy="60%" r="60%"><stop offset="0" stop-color="#6E707C"/><stop offset=".7" stop-color="#8E909C"/><stop offset="1" stop-color="#A9ABB6" stop-opacity="0"/></radialGradient>
+<radialGradient id="ot" cx="20%" cy="18%" r="95%"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<filter id="og"><feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .55  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="om"><feTurbulence type="fractalNoise" baseFrequency=".18" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6"/><feGaussianBlur stdDeviation="1.6"/></filter><filter id="om2"><feGaussianBlur stdDeviation="3"/></filter>
+<clipPath id="oq"><circle cx="50" cy="50" r="49"/></clipPath></defs>
+<g clip-path="url(#oq)">
+<circle cx="50" cy="50" r="49" fill="url(#ob)"/>
+<g fill="#5A5C66" opacity=".5" filter="url(#om)">
+<path d="M22 28c6-8 20-9 27-3s3 14-4 17-12 9-19 5-9-12-4-19z"/><path d="M50 30c7-4 15 0 15 7s-6 9-11 8-9-10-4-15z"/>
+<path d="M30 50c8-3 20 0 24 7s-1 15-9 16-19-3-20-11 0-10 5-12z"/><path d="M60 50c5-2 10 1 10 6s-4 7-8 6-6-10-2-12z"/>
+<path d="M16 44c3-2 7 0 7 5s-1 12-5 13-6-6-5-11 1-6 3-7z"/><ellipse cx="42" cy="44" rx="5" ry="3"/></g>
+<g fill="#4E505A" opacity=".35" filter="url(#om2)"><circle cx="38" cy="36" r="6"/><circle cx="44" cy="62" r="5"/><circle cx="57" cy="38" r="3.5"/></g>
+${CRATERS.map(c => crater(c[0], c[1], c[2], c[3])).join("")}
+<circle cx="50" cy="50" r="49" filter="url(#og)" opacity=".28"/>
+<circle cx="50" cy="50" r="49" fill="url(#ot)"/>
+</g></svg>`;
 
 let root: HTMLDivElement | null = null;
 const pause = () => root?.classList.toggle("paused", document.hidden || !document.hasFocus());
@@ -199,6 +225,7 @@ export const onyx: Theme = {
         root.id = "equiflux-onyx";
         const moon = document.createElement("div");
         moon.className = "moon";
+        moon.innerHTML = MOON_SVG;
         root.append(moon);
         for (let i = 0; i < 140; i++) {
             const s = document.createElement("div");
