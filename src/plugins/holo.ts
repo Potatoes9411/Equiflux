@@ -14,11 +14,13 @@ const settings = definePluginSettings({
     seconds: { type: OptionType.NUMBER, description: "How long the hole stays open, in seconds", default: 2.5 },
     onlyCurrentChannel: { type: OptionType.BOOLEAN, description: "Only for messages in the channel you have open", default: true },
     includeSelf: { type: OptionType.BOOLEAN, description: "Also when you say holo yourself", default: true },
+    cooldown: { type: OptionType.NUMBER, description: "Seconds before it can happen again, so spamming holo doesn't spam holes", default: 30 },
     sound: { type: OptionType.BOOLEAN, description: "Play a tearing sound (not on Do Not Disturb)", default: true },
 });
 
 const native = () => (window as any).EquifluxNative;
 let busy = false;
+let lastTear = 0;
 let canvas: HTMLCanvasElement | undefined;
 let ctx: AudioContext | undefined;
 
@@ -143,8 +145,9 @@ function tearSound() {
 }
 
 async function tear() {
-    if (busy) return;
+    if (busy || Date.now() - lastTear < Math.max(0, Number(settings.store.cooldown) || 0) * 1000) return;
     busy = true;
+    lastTear = Date.now();
     // Start tearing straight away; what's behind fades in as soon as the capture arrives
     behind = undefined; behindAt = 0;
     const live = liveMode();
