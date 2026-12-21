@@ -83,6 +83,11 @@ export default definePlugin({
         MESSAGE_REACTION_ADD(r: any) {
             if (r?.emoji?.name === MOYAI && allowed(r.channel_id, r.user_id)) play(1);
         },
+        // Fluxer batches reactions that arrive close together: { channel_id, message_id, reactions: [{ user_id, emoji }] }
+        MESSAGE_REACTION_ADD_MANY(b: any) {
+            const n = (b?.reactions ?? []).filter((r: any) => r?.emoji?.name === MOYAI && allowed(b.channel_id, r.user_id)).length;
+            if (n) play(Math.min(n, 10));
+        },
     },
 
     start() { void soundUrl().catch(() => { }); },

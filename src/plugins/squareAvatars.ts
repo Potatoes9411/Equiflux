@@ -11,10 +11,21 @@ const settings = definePluginSettings({
         type: OptionType.NUMBER,
         description: "Corner rounding in percent (0 is a sharp square, 50 is a circle)",
         default: 15,
+        onChange: () => applyCss(),
     },
 });
 
 let on = false;
+let style: HTMLStyleElement | undefined;
+
+// Fluxer also rounds the avatar's <svg> and some wrappers with CSS, which clips on top of the mask
+function applyCss() {
+    if (!style) return;
+    const r = `${Math.max(0, Math.min(50, Number(settings.store.roundness) || 0))}%`;
+    style.textContent = `
+[class*="BaseAvatar.module__overlay___"], [class*="BaseAvatar.module__container___"], [class*="BaseAvatar.module__hoverOverlay___"],
+[class*="BaseAvatar.module__placeholder___"], [class*="GuildsLayout.module__dmIcon___"], [data-flx^="ui.base-avatar"] { border-radius: ${r} !important; }`;
+}
 
 export default definePlugin({
     name: "SquareAvatars",
@@ -45,6 +56,12 @@ export default definePlugin({
         return size * pct / 100;
     },
 
-    start() { on = true; },
-    stop() { on = false; },
+    start() {
+        on = true;
+        style = document.createElement("style");
+        style.id = "equiflux-square-avatars";
+        document.head.append(style);
+        applyCss();
+    },
+    stop() { on = false; style?.remove(); style = undefined; },
 });
