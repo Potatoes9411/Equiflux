@@ -33,26 +33,6 @@ function radiusAt(edge: number[], a: number) {
     return edge[i] * (1 - t) + edge[(i + 1) % n] * t;
 }
 
-/** The window minus the hole, as horizontal strips (fractions of the window) */
-function shapeFor(edge: number[], R: number, W: number, H: number) {
-    const rects: { x: number; y: number; w: number; h: number; }[] = [];
-    const step = 4, cx = W / 2, cy = H / 2;
-    for (let y = 0; y < H; y += step) {
-        const dy = y + step / 2 - cy;
-        // Find where this row enters and leaves the hole
-        let left = Infinity, right = -Infinity;
-        for (let x = 0; x < W; x += 3) {
-            const dx = x - cx, d = Math.hypot(dx, dy);
-            if (d < R * radiusAt(edge, Math.atan2(dy, dx))) { left = Math.min(left, x); right = Math.max(right, x); }
-        }
-        if (left === Infinity) rects.push({ x: 0, y: y / H, w: 1, h: step / H });
-        else {
-            if (left > 0) rects.push({ x: 0, y: y / H, w: left / W, h: step / H });
-            if (right < W) rects.push({ x: (right + 3) / W, y: y / H, w: (W - right - 3) / W, h: step / H });
-        }
-    }
-    return rects;
-}
 
 type Bit = { x: number; y: number; vx: number; vy: number; r: number; spin: number; a: number; life: number; };
 let bits: Bit[] = [];
@@ -74,6 +54,8 @@ function drawBits(g: CanvasRenderingContext2D) {
     bits = bits.filter(b => b.life > 0);
 }
 
+let behind: HTMLImageElement | undefined;
+
 function drawRim(edge: number[], R: number, W: number, H: number, cracks: number[][], crackGrow = 1) {
     if (!canvas) return;
     canvas.width = W; canvas.height = H;
@@ -90,6 +72,17 @@ function drawRim(edge: number[], R: number, W: number, H: number, cracks: number
         }
         g.closePath();
     };
+    // What's behind the window, showing through the hole
+    if (behind) {
+        g.save(); path(1); g.clip(); g.drawImage(behind, 0, 0, W, H);
+        // Soft shadow just inside the edge, for depth
+        const grad = g.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.15);
+        grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,.55)");
+        g.fillStyle = grad; g.fillRect(0, 0, W, H);
+        g.restore();
+    } else {
+        g.save(); path(1); g.fillStyle = "#000"; g.fill(); g.restore();
+    }
     // Scorched, torn rim
     g.save();
     g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 28;
@@ -134,9 +127,17 @@ function tearSound() {
 }
 
 async function tear() {
-    const hole = native()?.windowHole;
-    if (busy || !hole) return;
+    if (busy) return;
     busy = true;
+    // Grab what's behind Fluxer first (it hides for a moment), then tear
+    try {
+        const url: string | null = await native()?.behindWindow?.();
+        if (url) {
+            behind = new Image();
+            behind.src = url;
+            await behind.decode();
+        }
+    } catch (e) { console.warn("[Equiflux] Holo couldn't see behind the window:", e); behind = undefined; }
     const edge = makeEdge();
     const cracks = Array.from({ length: 9 }, () => [Math.random() * Math.PI * 2, 0.15 + Math.random() * 0.35, (Math.random() - 0.5) * 0.15]);
     const W = innerWidth, H = innerHeight;
@@ -148,7 +149,7 @@ async function tear() {
     tearSound();
 
     let crackGrow = 0;
-    const frame = async (R: number) => { drawRim(edge, R, W, H, cracks, crackGrow); await hole(R < 2 ? [] : shapeFor(edge, R, W, H)); };
+    const frame = async (R: number) => { drawRim(edge, R, W, H, cracks, crackGrow); await new Promise(r => requestAnimationFrame(r)); };
     const animate = async (from: number, to: number, ms: number, ease: (x: number) => number, opening = false) => {
         const t0 = performance.now();
         for (;;) {
@@ -160,7 +161,6 @@ async function tear() {
             }
             await frame(from + (to - from) * ease(p));
             if (p >= 1) break;
-            await new Promise(r => setTimeout(r, 33));
         }
     };
     try {
@@ -170,13 +170,13 @@ async function tear() {
         burst(W, H, maxR, edge);
         // Hold open, still drawing so the debris finishes falling
         const until = performance.now() + hold;
-        while (performance.now() < until) { drawRim(edge, maxR, W, H, cracks, 1); await new Promise(r => setTimeout(r, 33)); }
+        while (performance.now() < until) { drawRim(edge, maxR, W, H, cracks, 1); await new Promise(r => requestAnimationFrame(r)); }
         await animate(maxR, 0, 700, x => x * x);                    // heals shut
     } catch (e) {
         console.warn("[Equiflux] Holo:", e);
     } finally {
-        await hole([]).catch(() => { });
         canvas?.remove(); canvas = undefined;
+        behind = undefined;
         bits = [];
         busy = false;
     }
@@ -184,7 +184,7 @@ async function tear() {
 
 export default definePlugin({
     name: "Holo",
-    description: "When someone says \"holo\", a hole tears through the middle of the Fluxer window so you can see what's behind it. Windows and Linux only.",
+    description: "When someone says \"holo\", a hole tears through the middle of the Fluxer window so you can see what's behind it.",
     tags: ["Fun"],
     authors: [{ name: "Potatoes9411" }],
     dependencies: ["GatewayAPI"],
@@ -198,5 +198,5 @@ export default definePlugin({
             void tear();
         },
     },
-    stop() { void native()?.windowHole?.([]); canvas?.remove(); canvas = undefined; ctx?.close(); ctx = undefined; busy = false; },
+    stop() { canvas?.remove(); behind = undefined; canvas = undefined; ctx?.close(); ctx = undefined; busy = false; },
 });

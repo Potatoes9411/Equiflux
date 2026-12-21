@@ -130,6 +130,31 @@ ipcMain.handle("equiflux:windowHole", (e, rects) => {
     return true;
 });
 
+// Holo: a screenshot of what's behind the Fluxer window (hides Fluxer for a moment to take it). Returns a PNG data URL.
+ipcMain.handle("equiflux:behindWindow", async e => {
+    const { BrowserWindow, desktopCapturer, screen } = require("electron");
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win) return null;
+    const b = win.getContentBounds();
+    const disp = screen.getDisplayMatching(b);
+    const sf = disp.scaleFactor || 1;
+    const prev = win.getOpacity();
+    win.setOpacity(0);
+    try {
+        await new Promise(r => setTimeout(r, 90));
+        const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: Math.round(disp.size.width * sf), height: Math.round(disp.size.height * sf) } });
+        const src = sources.find(s => s.display_id === String(disp.id)) ?? sources[0];
+        if (!src) return null;
+        const img = src.thumbnail.crop({
+            x: Math.max(0, Math.round((b.x - disp.bounds.x) * sf)), y: Math.max(0, Math.round((b.y - disp.bounds.y) * sf)),
+            width: Math.round(b.width * sf), height: Math.round(b.height * sf),
+        });
+        return img.toDataURL();
+    } finally {
+        win.setOpacity(prev || 1);
+    }
+});
+
 // Translate: Google's free translate endpoint (Fluxer's CSP blocks it in the page). Only this host, only text.
 ipcMain.handle("equiflux:translate", async (_e, text, to) => {
     text = String(text ?? "").slice(0, 5000);

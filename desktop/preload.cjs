@@ -25,6 +25,7 @@ if (location.protocol === "fluxer-app:") {
             uploadFile: (host, name, bytes, time) => ipcRenderer.invoke("equiflux:uploadFile", host, name, bytes, time),
             relaunch: () => ipcRenderer.invoke("equiflux:relaunch"),
             fetchSound: url => ipcRenderer.invoke("equiflux:fetchSound", url),
+            behindWindow: () => ipcRenderer.invoke("equiflux:behindWindow"),
             windowHole: rects => ipcRenderer.invoke("equiflux:windowHole", rects),
             fetchMedia: url => ipcRenderer.invoke("equiflux:fetchMedia", url),
             translate: (text, to) => ipcRenderer.invoke("equiflux:translate", text, to),
