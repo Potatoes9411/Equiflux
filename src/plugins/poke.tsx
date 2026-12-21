@@ -30,6 +30,11 @@ const dmChannels = new Map<string, string>();
 
 const nameOf = (u: any) => u?.globalName ?? u?.global_name ?? u?.username ?? "Someone";
 
+function item(user: any) {
+    if (!user?.id || String(user.id) === UserStore.currentUserId) return null;
+    return <Menu.MenuItem key="equiflux-poke" label="Poke 👉" onSelect={() => poke(String(user.id), nameOf(user))} />;
+}
+
 async function poke(userId: string, name: string) {
     if (userId === UserStore.currentUserId) return showToast("You can't poke yourself.", "info");
     const last = lastSent.get(userId) ?? 0;
@@ -99,9 +104,17 @@ export default definePlugin({
     settings,
 
     contextMenus: {
-        user: ({ user }) => user?.id && user.id !== UserStore.currentUserId && (
-            <Menu.MenuItem key="equiflux-poke" label="Poke 👉" onSelect={() => poke(String(user.id), nameOf(user))} />
-        ),
+        user: ({ user }) => item(user),
+        // Right-clicking a DM in the list
+        channel: ({ channel }) => {
+            const ids = channel?.recipientIds ?? channel?.recipient_ids ?? channel?.recipients?.map((r: any) => r?.id ?? r);
+            return ids?.length === 1 ? item(UserStore.getUser(String(ids[0])) ?? { id: String(ids[0]) }) : null;
+        },
+        // Menus that only pass an ID
+        other: (props: any) => {
+            const id = props?.userId ?? props?.user_id ?? props?.member?.user?.id ?? props?.member?.userId;
+            return id ? item(UserStore.getUser(String(id)) ?? { id: String(id) }) : null;
+        },
     },
 
     gateway: {

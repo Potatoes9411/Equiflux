@@ -13,6 +13,9 @@ const settings = definePluginSettings({
         default: 15,
         onChange: () => applyCss(),
     },
+    profilePictures: { type: OptionType.BOOLEAN, description: "Square profile pictures (chat, member list, popouts, DMs). Restart Fluxer after changing.", default: true, onChange: () => applyCss() },
+    statusDots: { type: OptionType.BOOLEAN, description: "Square the online/idle/busy status dots too", default: false, onChange: () => applyCss() },
+    serverIcons: { type: OptionType.BOOLEAN, description: "Square server icons in the server list", default: false, onChange: () => applyCss() },
 });
 
 let on = false;
@@ -22,9 +25,20 @@ let style: HTMLStyleElement | undefined;
 function applyCss() {
     if (!style) return;
     const r = `${Math.max(0, Math.min(50, Number(settings.store.roundness) || 0))}%`;
-    style.textContent = `
+    const st = settings.store;
+    let css = "";
+    if (st.profilePictures) css += `
 [class*="BaseAvatar.module__overlay___"], [class*="BaseAvatar.module__container___"], [class*="BaseAvatar.module__hoverOverlay___"],
-[class*="BaseAvatar.module__placeholder___"], [class*="GuildsLayout.module__dmIcon___"], [data-flx^="ui.base-avatar"] { border-radius: ${r} !important; }`;
+[class*="BaseAvatar.module__placeholder___"], [class*="GuildsLayout.module__dmIcon___"],
+[data-flx="ui.base-avatar.image"], [data-flx="ui.base-avatar.image-frame"], [data-flx="ui.base-avatar.div"] { border-radius: ${r} !important; }`;
+    // Status dots stay round unless asked for
+    css += st.statusDots
+        ? `\n[data-flx^="ui.base-avatar.status"], [class*="BaseAvatar.module__statusContainer___"] { border-radius: ${r} !important; }
+[data-flx="ui.base-avatar.status-indicator-svg.rect"] { rx: ${r}; ry: ${r}; }`
+        : `\n[data-flx^="ui.base-avatar.status"], [class*="BaseAvatar.module__statusContainer___"] { border-radius: 50% !important; }`;
+    if (st.serverIcons) css += `
+[class*="GuildsLayout.module__guildIcon___"]:not([class*="GuildsLayout.module__dmIcon___"]), [class*="GuildsLayout.module__guildIcon___"] img { border-radius: ${r} !important; }`;
+    style.textContent = css;
 }
 
 export default definePlugin({
@@ -51,7 +65,7 @@ export default definePlugin({
     }],
 
     radius(size: number) {
-        if (!on) return size / 2;
+        if (!on || !settings.store.profilePictures) return size / 2;
         const pct = Math.max(0, Math.min(50, Number(settings.store.roundness) || 0));
         return size * pct / 100;
     },
