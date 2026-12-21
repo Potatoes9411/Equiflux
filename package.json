@@ -1,6 +1,6 @@
 {
   "name": "equiflux",
-  "version": "0.2.44",
+  "version": "0.2.45",
   "private": true,
   "description": "A port of the Equicord client mod to the Fluxer chat app.",
   "license": "GPL-3.0-or-later",

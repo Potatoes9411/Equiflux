@@ -42,6 +42,7 @@ import animalese from "./animalese";
 import translate from "./translate";
 import bypassStatus from "./bypassStatus";
 import poke from "./poke";
+import holo from "./holo";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -75,6 +76,7 @@ const list: Plugin[] = [
     translate,
     bypassStatus,
     poke,
+    holo,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,

@@ -115,6 +115,21 @@ ipcMain.handle("equiflux:fetchMedia", async (_e, url) => {
     return { bytes: new Uint8Array(buf), type };
 });
 
+// Holo: cut a hole in the window (Windows/Linux). Rects are 0..1 fractions of the window; empty list = whole window back.
+ipcMain.handle("equiflux:windowHole", (e, rects) => {
+    const { BrowserWindow } = require("electron");
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win || typeof win.setShape !== "function" || process.platform === "darwin") return false;
+    const [w, h] = win.getContentSize();
+    const full = [{ x: 0, y: 0, width: w, height: h }];
+    if (!Array.isArray(rects) || !rects.length) { win.setShape(full); return true; }
+    win.setShape(rects.slice(0, 4000).map(r => ({
+        x: Math.max(0, Math.round(r.x * w)), y: Math.max(0, Math.round(r.y * h)),
+        width: Math.max(0, Math.round(r.w * w)), height: Math.max(1, Math.round(r.h * h)),
+    })).filter(r => r.width > 0));
+    return true;
+});
+
 // Translate: Google's free translate endpoint (Fluxer's CSP blocks it in the page). Only this host, only text.
 ipcMain.handle("equiflux:translate", async (_e, text, to) => {
     text = String(text ?? "").slice(0, 5000);
