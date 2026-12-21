@@ -19,11 +19,24 @@ const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):no
 const options = [
     { id: "accent", label: "Accent colour", type: "color", default: "#6D5DF6" },
     { id: "edge", label: "Edge colour (borders)", type: "color", default: "#3A1424" },
+    { id: "glass", label: "Glass style", type: "select", default: "liquid", choices: [
+        { value: "liquid", label: "Liquid glass (bright rims and sheen)" },
+        { value: "frosted", label: "Frosted glass (milky, blurred sky)" },
+        { value: "clear", label: "Clear glass (barely there)" },
+        { value: "smoked", label: "Smoked glass (dark tint)" },
+        { value: "tinted", label: "Tinted glass (accent colour)" },
+        { value: "solid", label: "Solid black (old Onyx)" },
+    ] },
+    { id: "panelOpacity", label: "Panel opacity", type: "range", min: 0, max: 100, default: 25 },
+    { id: "blur", label: "Sky blur behind panels", type: "range", min: 0, max: 30, default: 0, unit: "px" },
+    { id: "roundness", label: "Corner roundness", type: "range", min: 0, max: 24, default: 14, unit: "px" },
+    { id: "textShadow", label: "Text shadow (readability)", type: "range", min: 0, max: 100, default: 60 },
+    { id: "edgeGlow", label: "Accent glow on hover", type: "boolean", default: true },
     { id: "moon", label: "Moon", type: "boolean", default: true },
     { id: "moonSize", label: "Moon size", type: "range", min: 60, max: 400, default: 180, unit: "px" },
-    { id: "moonGlow", label: "Moon brightness", type: "range", min: 0, max: 100, default: 35 },
+    { id: "moonGlow", label: "Moon brightness", type: "range", min: 0, max: 100, default: 60 },
     { id: "stars", label: "Twinkling stars", type: "boolean", default: true },
-    { id: "starBrightness", label: "Star brightness", type: "range", min: 0, max: 100, default: 40 },
+    { id: "starBrightness", label: "Star brightness", type: "range", min: 0, max: 100, default: 70 },
     { id: "shootingStars", label: "Shooting stars", type: "boolean", default: true },
 ];
 const presets = [
@@ -33,11 +46,40 @@ const presets = [
     { name: "Onyx Ice", values: { accent: "#7DD3FC", edge: "#14263A" } },
 ];
 
+const W = (a: number) => `rgba(255, 255, 255, ${a})`;
+const accentGlass = (c: Rgb, k: number) => `linear-gradient(135deg, ${rgba(c, Math.min(1, 0.62 * k))}, ${rgba(c, Math.min(1, 0.3 * k))} 50%, ${rgba(c, Math.min(1, 0.48 * k))})`;
+const LIQUID = "inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.07), inset 1px 0 0 rgba(255,255,255,.12), inset -1px 0 0 rgba(255,255,255,.06), inset 0 14px 24px -14px rgba(255,255,255,.18)";
+
+/** How panes, chips and rims look for each glass style */
+function glassStyle(kind: string, A: Rgb, E: Rgb) {
+    const white = (a: number, b: number, c: number, k = 1) => `linear-gradient(135deg, ${W(a * k)}, ${W(b * k)} 50%, ${W(c * k)})`;
+    switch (kind) {
+        case "frosted": return { name: "frosted", pane: (a: number) => `rgba(200,205,220,${Math.min(1, a * 0.35 + 0.04)})`, sheen: "", rim: W(0.2),
+            edge: "inset 0 1px 0 rgba(255,255,255,.25)", chip: (a: number, b: number, c: number) => white(a, b, c, 1.2) };
+        case "clear": return { name: "clear", pane: (a: number) => `rgba(0,0,0,${a * 0.4})`, sheen: "", rim: W(0.1),
+            edge: "inset 0 1px 0 rgba(255,255,255,.12)", chip: (a: number, b: number, c: number) => white(a, b, c, 0.7) };
+        case "smoked": return { name: "smoked", pane: (a: number) => `rgba(0,0,0,${Math.min(1, a * 1.3 + 0.15)})`, sheen: `linear-gradient(160deg, ${W(0.03)}, transparent 40%), `, rim: rgba(E, 0.8),
+            edge: "inset 0 1px 0 rgba(255,255,255,.1)", chip: (a: number, b: number, c: number) => white(a, b, c, 0.8) };
+        case "tinted": return { name: "tinted", pane: (a: number) => rgba(A, Math.min(1, a * 0.45 + 0.03)), sheen: `linear-gradient(160deg, ${W(0.05)}, transparent 40%), `, rim: rgba(A, 0.35),
+            edge: LIQUID, chip: (a: number, b: number, c: number) => accentGlass(A, a * 2.5) };
+        case "solid": return { name: "solid", pane: () => "#030305", sheen: "", rim: rgba(E, 0.9),
+            edge: "none", chip: (a: number) => rgba(A, a) };
+        default: return { name: "liquid", pane: (a: number) => `rgba(4,4,8,${a})`,
+            sheen: `radial-gradient(120% 60% at 15% 0%, ${W(0.07)}, transparent 55%), linear-gradient(135deg, ${W(0.035)}, transparent 45%, ${W(0.025)}), `,
+            rim: W(0.16), edge: LIQUID, chip: white };
+    }
+}
+
 function css(o: Record<string, any>) {
     const A = rgb(o.accent), E = rgb(o.edge);
-    const glow = Math.max(0, Math.min(1, (o.moonGlow ?? 35) / 100));
-    const sb = Math.max(0, Math.min(1, (o.starBrightness ?? 40) / 100));
+    const glow = Math.max(0, Math.min(1, (o.moonGlow ?? 60) / 100));
+    const sb = Math.max(0, Math.min(1, (o.starBrightness ?? 70) / 100));
     const size = Math.max(60, Math.min(400, o.moonSize ?? 180));
+    const op = Math.max(0, Math.min(1, (o.panelOpacity ?? 25) / 100));
+    const rad = Math.max(0, Math.min(24, o.roundness ?? 14));
+    const ts = Math.max(0, Math.min(1, (o.textShadow ?? 60) / 100));
+    const g = glassStyle(o.glass ?? "liquid", A, E);
+    const skyBlur = Math.max(0, o.blur ?? 0) + (o.glass === "frosted" ? 6 : 0);
     return `
 :root, .theme-dark, html, body {
     --brand-primary: ${o.accent} !important;
@@ -57,38 +99,72 @@ html, body { background: #000 !important; }
 #root { position: relative; z-index: 1; background: transparent !important; }
 ${F("app.app.app-wrapper")}, ${F("app.app.app-wrapper.app-container")}, ${F("app.app-layout.app-layout")},
 ${F("app.guilds-layout.guilds-layout")}, ${F("app.guilds-layout.content-container")}, ${F("app.guilds-layout.main-content")} { background: transparent !important; }
-#root { position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
-#root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }
+${ts ? `#root { text-shadow: 0 1px 1px rgba(0,0,0,${(ts * 0.9).toFixed(2)}), 0 0 ${(3 + ts * 3).toFixed(1)}px rgba(0,0,0,${(ts * 0.45).toFixed(2)}); }
+#root input, #root textarea, #root [contenteditable="true"], #root svg { text-shadow: none; }` : ""}
 
-/* Panels: black with a thin coloured edge */
-${M("OutlineFrame.module__frame")} { background: rgba(0,0,0,.5) !important; border: 1px solid ${rgba(E, 0.9)} !important; }
+/* Panes: ${g.name} */
+${M("OutlineFrame.module__frame")} { background: ${g.sheen}${g.pane(op * 0.55)} !important; border: 1px solid ${g.rim} !important; box-shadow: ${g.edge}, 0 18px 50px rgba(0,0,0,.5) !important; }
 ${F("app.channel-list-content.sidebar")}, ${M("DirectMessageList.module__dmChannelList")}, ${M("MemberListContainer.module__memberListContainer")} {
-    background: rgba(2,2,4,.62) !important; box-shadow: inset -1px 0 0 ${rgba(E, 0.8)} !important; }
-${F("app.guilds-layout.user-area-wrapper")} { background: #040406 !important; border-top: 1px solid ${rgba(E, 0.8)}; }
-${M("ChannelChatLayout.module__textareaArea")} > * { background: #050507 !important; border: 1px solid ${rgba(E, 0.95)} !important; border-radius: 12px !important; }
-input[type="text"], input[type="search"], input:not([type]), textarea { background: #030305 !important; border: 1px solid ${rgba(E, 0.95)} !important; border-radius: 8px !important; }
-${M("TypingUsers.module__typing")}, ${M("TypingUsers.module__composerStatus")} { background: #030305 !important; }
+    background: ${g.sheen}${g.pane(op * 0.5)} !important; box-shadow: inset 1px 0 0 ${g.rim}, inset -1px 0 0 ${rgba(E, 0.6)} !important; }
+${F("app.guilds-layout.user-area-wrapper")} { background: ${g.pane(Math.min(1, op + 0.35))} !important; border-top: 1px solid ${g.rim}; }
+:root { --composer-surface-color: transparent; }
+${M("ChannelChatLayout.module__textareaArea")} > * { background: ${g.chip(0.13, 0.04, 0.09)}, rgba(3,3,6,.86) !important; border: 1px solid ${g.rim} !important; border-radius: ${rad + 4}px !important; box-shadow: ${g.edge} !important; }
+${M("ChannelAttachmentArea.module__channelAttachmentArea")} { background: transparent !important; }
+${M("TypingUsers.module__typing")}, ${M("TypingUsers.module__composerStatus")} { background: rgba(3,3,6,.8) !important; border-radius: 10px 10px 0 0; padding-inline: 8px; }
+${M("FormInput.module__input")} { background: rgba(0,0,0,.3) !important; border: 1px solid ${g.rim} !important; border-radius: ${rad}px !important; }
+${M("ChannelHeader.module__headerWrapper")}, ${M("ChannelHeader.module__headerContainer")} { background: linear-gradient(180deg, ${W(0.06)}, transparent) !important; }
 
-/* Rows and buttons */
-${M("ChannelItem.module__channelItemCore")}, ${M("DirectMessageList.module__dmItem")}, ${M("DirectMessageList.module__clickableItem")}, ${M("MemberListItem.module__content")} { border-radius: 8px !important; }
+/* Rows: glass chips on hover, a brighter chip when selected */
+${M("ChannelItem.module__channelItemCore")}, ${M("DirectMessageList.module__dmItem")}, ${M("DirectMessageList.module__clickableItem")}, ${M("MemberListItem.module__content")} {
+    border-radius: ${Math.max(4, rad - 4)}px !important; transition: background .15s, box-shadow .15s; }
+${M("ChannelItem.module__channelItemCoreHovered")}, ${M("ChannelItem.module__channelItemCore")}:hover, ${M("DirectMessageList.module__dmItem")}:hover,
+${M("DirectMessageList.module__clickableItem")}:hover, ${M("MemberListItem.module__content")}:hover { background: ${g.chip(0.12, 0.04, 0.08)} !important; box-shadow: 0 0 0 1px ${W(0.1)} !important; }
 ${M("ChannelItem.module__channelItemCoreSelected")}, ${M("DirectMessageList.module__dmItemSelected")}, ${M("DirectMessageList.module__clickableItemSelected")} {
-    background: ${rgba(A, 0.18)} !important; box-shadow: inset 2px 0 0 ${o.accent} !important; }
-${BTN} { background: #0A0A0D !important; border: 1px solid ${rgba(E, 1)} !important; border-radius: 9px !important; transition: background .15s, box-shadow .15s; }
-${BTN}:hover { background: ${rgba(A, 0.22)} !important; box-shadow: 0 0 14px ${rgba(A, 0.35)} !important; }
-${M("Button.module__primary")} { background: ${o.accent} !important; color: #fff !important; border-color: transparent !important; }
-${M("Button.module__primary")}:hover { box-shadow: 0 0 18px ${rgba(A, 0.6)} !important; filter: brightness(1.1); }
+    background: ${g.chip(0.22, 0.07, 0.15)} !important; box-shadow: ${g.edge}, 0 0 0 1px ${W(0.16)} !important; }
 
-/* Popups, menus and windows: solid black so nothing shows through */
+/* Icon buttons: small glass chips */
+${M("ChannelHeader.module__iconButtonDefault")}, ${M("ChannelHeader.module__iconButtonSelected")}, ${M("TextareaButton.module__button")} { border-radius: ${Math.max(4, rad - 4)}px !important; transition: background .15s, box-shadow .15s; }
+${M("ChannelHeader.module__iconButtonDefault")}:hover, ${M("TextareaButton.module__button")}:hover, ${M("ChannelHeader.module__iconButtonSelected")} { background: ${g.chip(0.2, 0.07, 0.14)} !important; box-shadow: ${g.edge}, 0 0 0 1px ${W(0.14)}; }
+
+/* Buttons: plain ones are glass and turn accent glass on hover, coloured ones are accent glass */
+${BTN} { border-radius: ${rad}px !important; color: #F5F5F7 !important; transition: background .15s, border-color .15s, box-shadow .15s !important; box-shadow: ${g.edge}, 0 4px 14px rgba(0,0,0,.35) !important; }
+${BTN}${M("Button.module__secondary")}, ${BTN}${M("Button.module__inverted")}, ${BTN}${M("Button.module__invertedOutline")} { background: ${g.chip(0.2, 0.07, 0.14)} !important; border-color: ${W(0.22)} !important; }
+${BTN}${M("Button.module__primary")}, ${BTN}${M("Button.module__danger")} { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(A, 0.6)} !important; }
+${BTN}:hover:not(:disabled) { background: ${accentGlass(A, 1)} !important; ${o.edgeGlow ? `box-shadow: ${g.edge}, 0 4px 18px ${rgba(A, 0.4)} !important;` : ""} }
+${BTN}${M("Button.module__danger")}:hover:not(:disabled) { background: ${accentGlass([255, 69, 58], 1.25)} !important; }
+
+/* Equiflux's own settings */
+.equiflux-card { background: ${g.chip(0.07, 0.025, 0.05)}, rgba(4,4,7,.7) !important; border: 1px solid ${W(0.12)} !important; border-radius: ${rad + 2}px !important; box-shadow: ${g.edge} !important; }
+.equiflux-button, .equiflux-theme-presets button, .equiflux-update-buttons button, .equiflux-tab, .equiflux-card-actions button {
+    background: ${g.chip(0.2, 0.07, 0.14)} !important; border: 1px solid ${W(0.22)} !important; border-radius: ${rad}px !important; color: #F5F5F7 !important; box-shadow: ${g.edge} !important; }
+.equiflux-button:hover:not(:disabled), .equiflux-theme-presets button:hover, .equiflux-update-buttons button:hover:not(:disabled), .equiflux-tab:hover, .equiflux-card-actions button:hover,
+.equiflux-primary, .equiflux-tab-selected { background: ${accentGlass(A, 1)} !important; border-color: ${rgba(A, 0.6)} !important; }
+.equiflux-input, .equiflux-search { background: ${g.chip(0.08, 0.03, 0.06)}, rgba(0,0,0,.4) !important; border: 1px solid ${W(0.16)} !important; border-radius: ${rad}px !important; }
+${M("SettingsModalLayout.module__sidebarItem")} { border-radius: ${rad}px !important; }
+${M("SettingsModalLayout.module__sidebarItem")}:hover { background: ${g.chip(0.14, 0.05, 0.1)} !important; }
+${M("SettingsModalLayout.module__sidebarItemSelected")} { background: ${g.chip(0.22, 0.08, 0.16)} !important; box-shadow: ${g.edge} !important; }
+${M("Tabs.module__selected")} { background: ${g.chip(0.27, 0.125, 0.2)} !important; color: #fff !important; }
+${M("Slider.module__barFill")}, ${M("Slider.module__grabber")} { background: ${o.accent} !important; }
+
+/* Popups and menus: near-solid frosted glass so nothing under them shows through; windows stay solid */
 [role="menu"], ${M("Tooltip.module__tooltip")}, ${M("Autocomplete.module__container")}, ${M("AutocompleteGif.module__container")},
 ${M("ExpressionPickerPopout.module__container")}, ${M("PopoverPopout.module__popout")}, ${M("EmojiPicker.module__container")},
-${M("UserProfilePopout.module__profilePopoutCard")}, ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} {
-    background: #050507 !important; border: 1px solid ${rgba(E, 1)} !important; border-radius: 12px !important; box-shadow: 0 10px 40px rgba(0,0,0,.9) !important; }
+${M("UserProfilePopout.module__profilePopoutCard")}, ${M("UserProfileLoadingSkeleton.module__popout")} {
+    background: rgba(5,5,8,.93) !important; border: 1px solid ${W(0.14)} !important; border-radius: ${rad + 2}px !important;
+    box-shadow: 0 12px 40px rgba(0,0,0,.7), inset 0 1px 0 ${W(0.12)} !important; backdrop-filter: blur(10px) saturate(1.2); }
+${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { background-color: #050507 !important; }
+${M("Modal.module__surface")} { background: linear-gradient(135deg, #0C0C10, #030305) !important; border-radius: ${rad + 8}px !important; box-shadow: 0 26px 70px rgba(0,0,0,.8), inset 0 1px 0 ${W(0.16)} !important; }
+${M("ContextMenu.module__item")} { border-radius: ${Math.max(4, rad - 4)}px !important; }
+${M("ContextMenu.module__item")}:hover { background: ${rgba(A, 0.2)} !important; }
 ${M("Message.module__messageMentioned")} { background: ${rgba(A, 0.1)} !important; box-shadow: inset 2px 0 0 ${o.accent} !important; }
+::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 ::-webkit-scrollbar-thumb { background: ${rgba(A, 0.45)} !important; border-radius: 8px !important; }
+::-webkit-scrollbar-thumb:hover { background: ${rgba(A, 0.85)} !important; }
 ::-webkit-scrollbar-track { background: transparent !important; }
 
 /* Night sky */
 #equiflux-onyx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #000; }
+${skyBlur ? `#equiflux-onyx .moon, #equiflux-onyx .star { filter: blur(${(skyBlur / 3).toFixed(1)}px); }` : ""}
 #equiflux-onyx .moon { display: ${o.moon ? "block" : "none"}; position: absolute; top: 7%; right: 9%; width: ${size}px; height: ${size}px; border-radius: 50%;
     background: radial-gradient(circle at 38% 36%, rgba(235,235,245,${0.55 * glow + 0.2}) 0%, rgba(180,182,195,${0.45 * glow + 0.15}) 45%, rgba(110,112,125,${0.4 * glow + 0.12}) 70%, rgba(60,60,70,${0.3 * glow + 0.1}) 100%);
     box-shadow: 0 0 ${size * 0.4}px ${size * 0.08}px rgba(200,205,225,${0.18 * glow}), 0 0 ${size}px ${size * 0.3}px rgba(150,160,200,${0.08 * glow}); }

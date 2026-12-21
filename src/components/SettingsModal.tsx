@@ -254,6 +254,11 @@ function ThemeOptions({ theme }: { theme: any; }) {
                         <input type="color" className="equiflux-color" value={values[o.id]} onChange={e => set(o.id, e.currentTarget.value)} />
                     </span>}
                     {o.type === "boolean" && <Switch checked={!!values[o.id]} label={o.label} onChange={v => set(o.id, v)} />}
+                    {o.type === "select" && (
+                        <select className="equiflux-input" value={values[o.id]} onChange={e => set(o.id, e.currentTarget.value)}>
+                            {o.choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                        </select>
+                    )}
                     {o.type === "range" && (
                         <span className="equiflux-range">
                             <input type="range" min={o.min} max={o.max} value={values[o.id]} onChange={e => set(o.id, Number(e.currentTarget.value))} />
