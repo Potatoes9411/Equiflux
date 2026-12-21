@@ -100,6 +100,20 @@ ipcMain.handle("equiflux:fetchSound", async (_e, url) => {
     return new Uint8Array(await res.arrayBuffer());
 });
 
+// MessageLogger: keep a copy of images from Fluxer's own servers so they still show after the message is deleted
+const MEDIA_HOST = /(^|\.)(fluxer\.(app|com|media|gg)|fluxerusercontent\.com|fluxercdn\.com)$/i;
+ipcMain.handle("equiflux:fetchMedia", async (_e, url) => {
+    const u = new URL(String(url));
+    if (u.protocol !== "https:" || !MEDIA_HOST.test(u.hostname)) throw new Error("Host not allowed");
+    const res = await net.fetch(u.href);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const type = res.headers.get("content-type") || "";
+    if (!/^(image|video)\//.test(type)) throw new Error("Not an image");
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength > 10 * 1024 * 1024) throw new Error("Too big");
+    return { bytes: new Uint8Array(buf), type };
+});
+
 // Translate: Google's free translate endpoint (Fluxer's CSP blocks it in the page). Only this host, only text.
 ipcMain.handle("equiflux:translate", async (_e, text, to) => {
     text = String(text ?? "").slice(0, 5000);

@@ -25,6 +25,11 @@ const settings = definePluginSettings({
             { label: "Only the channel you have open, DMs, and messages that ping you", value: "focused" },
         ],
     },
+    keepImages: {
+        description: "Keep a copy of images in the channel you have open and in DMs, so they still show after being deleted (up to about 150 MB, cleared when Fluxer closes)",
+        type: OptionType.BOOLEAN,
+        default: true,
+    },
     deleteStyle: {
         description: "How deleted messages look",
         type: OptionType.SELECT,
@@ -99,17 +104,70 @@ function inScope(m: any) {
 }
 
 function remember(m: any) {
-    if (!m?.id || !inScope(m)) return;
+    if (!m?.id) return;
+    cacheImages(m);
+    if (!inScope(m)) return;
     seen.delete(m.id);
     // Keep only what the deleted-message log shows, not Fluxer's whole message object (embeds, members, etc.)
     seen.set(m.id, { id: m.id, channel_id: m.channel_id, guild_id: m.guild_id, content: m.content, timestamp: m.timestamp,
-        attachments: m.attachments?.map((a: any) => ({ url: a.url, proxy_url: a.proxy_url, filename: a.filename, content_type: a.content_type })),
+        attachments: m.attachments?.map((a: any) => ({ id: a.id, url: a.url, proxy_url: a.proxy_url, filename: a.filename, content_type: a.content_type, size: a.size })),
         author: m.author && { id: m.author.id, username: m.author.username, global_name: m.author.global_name, avatar: m.author.avatar } });
     if (seen.size > SEEN_MAX) seen.delete(seen.keys().next().value!);
 }
+// Image copies: original URL -> blob URL, oldest first, capped by total size
+const imageCache = new Map<string, { blob: string; size: number; }>();
+const fetching = new Set<string>();
+let cacheBytes = 0;
+const CACHE_MAX = 150 * 1024 * 1024;
+const isImage = (a: any) => /^(image|video)\//.test(a?.content_type ?? "") || /\.(png|jpe?g|gif|webp|avif|mp4|webm)(\?|$)/i.test(a?.url ?? "");
+
+function cacheImages(m: any) {
+    if (!settings.store.keepImages || !m?.attachments?.length) return;
+    const native = (window as any).EquifluxNative;
+    if (!native?.fetchMedia) return;
+    const open = m.channel_id === SelectedChannelStore.currentChannelId;
+    const dm = !m.guild_id && !ChannelStore.getChannel(m.channel_id)?.guildId;
+    if (!open && !dm) return;
+    for (const a of m.attachments) {
+        const url = a.url;
+        if (!url || !isImage(a) || (a.size ?? 0) > 10 * 1024 * 1024 || imageCache.has(url) || fetching.has(url)) continue;
+        fetching.add(url);
+        native.fetchMedia(url).then(({ bytes, type }: { bytes: Uint8Array; type: string; }) => {
+            const blob = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+            imageCache.set(url, { blob, size: bytes.byteLength });
+            cacheBytes += bytes.byteLength;
+            while (cacheBytes > CACHE_MAX && imageCache.size) {
+                const [k, v] = imageCache.entries().next().value!;
+                URL.revokeObjectURL(v.blob); cacheBytes -= v.size; imageCache.delete(k);
+            }
+        }, () => { }).finally(() => fetching.delete(url));
+    }
+}
+
+const pathOf = (u: string) => { try { return new URL(u).pathname; } catch { return u; } };
+/** Point images of a deleted message at our copies, in the log and on screen */
+function restoreImages(m: any) {
+    const swaps: [string, string][] = [];
+    for (const a of m?.attachments ?? []) {
+        const c = imageCache.get(a.url);
+        if (!c) continue;
+        a.proxy_url = c.blob;
+        swaps.push([pathOf(a.url), c.blob]);
+    }
+    if (!swaps.length) return;
+    const fix = () => {
+        for (const el of document.querySelectorAll<HTMLImageElement | HTMLVideoElement>("img[src], video[src], source[src]")) {
+            const p = pathOf((el as any).src);
+            for (const [path, blob] of swaps) if (p === path || p.endsWith(path.split("/").slice(-2).join("/"))) { if ((el as any).src !== blob) (el as any).src = blob; }
+        }
+    };
+    fix(); setTimeout(fix, 300); setTimeout(fix, 1500);
+}
+
 function logDeleted(id: string, channelId: string) {
     const m = seen.get(id) ?? MessageStore.getMessage(channelId, id);
     if (!m || shouldIgnore(m, channelId)) return;
+    restoreImages(m);
     deletedLog.push({ message: m, channelId, time: Date.now() });
     if (deletedLog.length > LOG_MAX) deletedLog.shift();
 }
@@ -352,6 +410,8 @@ export default definePlugin({
         window.removeEventListener("keydown", onLogKey, true);
         seen.clear();
         deletedLog.length = 0;
+        for (const v of imageCache.values()) URL.revokeObjectURL(v.blob);
+        imageCache.clear(); cacheBytes = 0;
         for (const id of [...deleted.keys()]) removeDeleted(id);
         edits.clear();
         knownContent.clear();

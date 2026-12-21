@@ -25,6 +25,7 @@ if (location.protocol === "fluxer-app:") {
             uploadFile: (host, name, bytes, time) => ipcRenderer.invoke("equiflux:uploadFile", host, name, bytes, time),
             relaunch: () => ipcRenderer.invoke("equiflux:relaunch"),
             fetchSound: url => ipcRenderer.invoke("equiflux:fetchSound", url),
+            fetchMedia: url => ipcRenderer.invoke("equiflux:fetchMedia", url),
             translate: (text, to) => ipcRenderer.invoke("equiflux:translate", text, to),
             // Theme images that ship next to Equiflux.js, as data: URLs (Fluxer's CSP allows data: images)
             readAsset: name => {
