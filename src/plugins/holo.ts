@@ -54,7 +54,21 @@ function drawBits(g: CanvasRenderingContext2D) {
     bits = bits.filter(b => b.life > 0);
 }
 
+// With Fluxer's window transparency on, cut the hole straight out of the page so the real desktop shows through
+const liveMode = () => document.documentElement.classList.contains("allow-transparency");
+function clipHole(edge: number[], R: number, W: number, H: number) {
+    const el = document.documentElement;
+    if (R < 2) { el.style.clipPath = ""; return; }
+    const cx = W / 2, cy = H / 2, pts: string[] = [];
+    for (let i = 0; i < 144; i++) {
+        const a = i / 144 * Math.PI * 2, r = R * radiusAt(edge, a);
+        pts.push(`${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`);
+    }
+    el.style.clipPath = `path(evenodd, "M0 0H${W}V${H}H0Z M${pts.join(" L")}Z")`;
+}
+
 let behind: HTMLImageElement | undefined;
+let behindAt = 0;
 
 function drawRim(edge: number[], R: number, W: number, H: number, cracks: number[][], crackGrow = 1) {
     if (!canvas) return;
@@ -73,15 +87,17 @@ function drawRim(edge: number[], R: number, W: number, H: number, cracks: number
         g.closePath();
     };
     // What's behind the window, showing through the hole
+    if (!liveMode()) { g.save(); path(1); g.fillStyle = "#050507"; g.fill(); g.restore(); }
     if (behind) {
-        g.save(); path(1); g.clip(); g.drawImage(behind, 0, 0, W, H);
+        g.save(); path(1); g.clip();
+        g.globalAlpha = Math.min(1, (performance.now() - behindAt) / 250);
+        g.drawImage(behind, 0, 0, W, H);
+        g.globalAlpha = 1;
         // Soft shadow just inside the edge, for depth
         const grad = g.createRadialGradient(cx, cy, R * 0.55, cx, cy, R * 1.15);
         grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,.55)");
         g.fillStyle = grad; g.fillRect(0, 0, W, H);
         g.restore();
-    } else {
-        g.save(); path(1); g.fillStyle = "#000"; g.fill(); g.restore();
     }
     // Scorched, torn rim
     g.save();
@@ -129,15 +145,20 @@ function tearSound() {
 async function tear() {
     if (busy) return;
     busy = true;
-    // Grab what's behind Fluxer first (it hides for a moment), then tear
-    try {
-        const url: string | null = await native()?.behindWindow?.();
-        if (url) {
-            behind = new Image();
-            behind.src = url;
-            await behind.decode();
-        }
-    } catch (e) { console.warn("[Equiflux] Holo couldn't see behind the window:", e); behind = undefined; }
+    // Start tearing straight away; what's behind fades in as soon as the capture arrives
+    behind = undefined; behindAt = 0;
+    const live = liveMode();
+    if (!live) void (async () => {
+        try {
+            await new Promise(r => setTimeout(r, 250)); // let your message finish sending first
+            const url: string | null = await native()?.behindWindow?.();
+            if (!url || !busy) return;
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            if (busy) { behind = img; behindAt = performance.now(); }
+        } catch (e) { console.warn("[Equiflux] Holo couldn't see behind the window:", e); }
+    })();
     const edge = makeEdge();
     const cracks = Array.from({ length: 9 }, () => [Math.random() * Math.PI * 2, 0.15 + Math.random() * 0.35, (Math.random() - 0.5) * 0.15]);
     const W = innerWidth, H = innerHeight;
@@ -149,7 +170,7 @@ async function tear() {
     tearSound();
 
     let crackGrow = 0;
-    const frame = async (R: number) => { drawRim(edge, R, W, H, cracks, crackGrow); await new Promise(r => requestAnimationFrame(r)); };
+    const frame = async (R: number) => { drawRim(edge, R, W, H, cracks, crackGrow); if (live) clipHole(edge, R, W, H); await new Promise(r => requestAnimationFrame(r)); };
     const animate = async (from: number, to: number, ms: number, ease: (x: number) => number, opening = false) => {
         const t0 = performance.now();
         for (;;) {
@@ -175,6 +196,7 @@ async function tear() {
     } catch (e) {
         console.warn("[Equiflux] Holo:", e);
     } finally {
+        document.documentElement.style.clipPath = "";
         canvas?.remove(); canvas = undefined;
         behind = undefined;
         bits = [];
@@ -198,5 +220,5 @@ export default definePlugin({
             void tear();
         },
     },
-    stop() { canvas?.remove(); behind = undefined; canvas = undefined; ctx?.close(); ctx = undefined; busy = false; },
+    stop() { document.documentElement.style.clipPath = ""; canvas?.remove(); behind = undefined; canvas = undefined; ctx?.close(); ctx = undefined; busy = false; },
 });

@@ -137,13 +137,14 @@ ipcMain.handle("equiflux:behindWindow", async e => {
     if (!win) return null;
     const b = win.getContentBounds();
     const disp = screen.getDisplayMatching(b);
-    const sf = disp.scaleFactor || 1;
+    // Capture at about half resolution: plenty for the hole, and much faster to grab and encode
+    const sf = (disp.scaleFactor || 1) * 0.5;
     // On Windows, exclude Fluxer from capture instead of hiding it, so nothing on screen changes
     const exclude = process.platform === "win32";
     const prev = win.getOpacity();
     if (exclude) win.setContentProtection(true); else win.setOpacity(0);
     try {
-        await new Promise(r => setTimeout(r, exclude ? 120 : 90));
+        await new Promise(r => setTimeout(r, exclude ? 40 : 90));
         const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: Math.round(disp.size.width * sf), height: Math.round(disp.size.height * sf) } });
         const src = sources.find(s => s.display_id === String(disp.id)) ?? sources[0];
         if (!src) return null;
@@ -151,7 +152,7 @@ ipcMain.handle("equiflux:behindWindow", async e => {
             x: Math.max(0, Math.round((b.x - disp.bounds.x) * sf)), y: Math.max(0, Math.round((b.y - disp.bounds.y) * sf)),
             width: Math.round(b.width * sf), height: Math.round(b.height * sf),
         });
-        return img.toDataURL();
+        return "data:image/jpeg;base64," + img.toJPEG(80).toString("base64");
     } finally {
         if (exclude) win.setContentProtection(false); else win.setOpacity(prev || 1);
     }
