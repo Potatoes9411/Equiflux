@@ -5,6 +5,7 @@
  */
 
 import { Menu } from "../api/ContextMenu";
+import { addInterceptor } from "../api/Gateway";
 import { definePluginSettings } from "../api/Settings";
 import { showToast } from "../api/Toasts";
 import { openModal } from "../components/Modal";
@@ -14,15 +15,19 @@ import { React, UserStore } from "../webpack/common";
 import { Rest } from "../utils/rest";
 
 // An invisible marker at the end of the message tells Equiflux it's a poke
+export const POKE_MARK = "\u2063\u2064\u2063";
 const MARK = "\u2063\u2064\u2063";
 const TEXT = "👉 poked you!";
 
 const settings = definePluginSettings({
     sound: { type: OptionType.BOOLEAN, description: "Play a pop sound when someone pokes you", default: true },
     volume: { type: OptionType.NUMBER, description: "Pop volume, from 0 to 100", default: 60 },
+    vanish: { type: OptionType.BOOLEAN, description: "Hide poke messages from chat and delete the ones you send after a few seconds, so pokes only show as popups", default: true },
     popup: { type: OptionType.BOOLEAN, description: "Show a popup with a Poke back button (otherwise just a small notice)", default: true },
 });
 
+let unintercept: (() => void) | undefined;
+const pokeIds = new Set<string>();
 const lastSent = new Map<string, number>();
 const dmChannels = new Map<string, string>();
 
@@ -44,7 +49,9 @@ async function poke(userId: string, name: string) {
             channelId = String((await Rest.post("/users/@me/channels", { body: { recipient_id: userId } })).body.id);
             dmChannels.set(userId, channelId);
         }
-        await Rest.post(`/channels/${channelId}/messages`, { body: { content: TEXT + MARK } });
+        const sent = (await Rest.post(`/channels/${channelId}/messages`, { body: { content: TEXT + MARK } })).body;
+        // Give the other person's Equiflux time to see it, then remove it from the DM
+        if (settings.store.vanish && sent?.id) setTimeout(() => Rest.delete(`/channels/${channelId}/messages/${sent.id}`).catch(() => { }), 4000);
         showToast(`You poked ${name}!`, "success");
     } catch (e: any) {
         lastSent.delete(userId);
@@ -115,12 +122,16 @@ export default definePlugin({
         },
     },
 
-    gateway: {
-        MESSAGE_CREATE(m: any) {
-            if (!m?.content?.endsWith(MARK) || !m.author || m.author.id === UserStore.currentUserId || m.guild_id) return;
-            onPoked(m);
-        },
+    start() {
+        unintercept = addInterceptor((type, d) => {
+            if (type === "MESSAGE_DELETE" && pokeIds.has(d?.id)) { pokeIds.delete(d.id); return settings.store.vanish; }
+            if ((type !== "MESSAGE_CREATE" && type !== "MESSAGE_UPDATE") || !d?.content?.endsWith?.(MARK) || d.guild_id) return;
+            if (type === "MESSAGE_CREATE" && d.author && d.author.id !== UserStore.currentUserId) onPoked(d);
+            if (!settings.store.vanish) return;
+            pokeIds.add(d.id);
+            if (pokeIds.size > 200) pokeIds.delete(pokeIds.values().next().value!);
+            return true; // keep it out of the chat (and out of Fluxer's notifications)
+        });
     },
-
-    stop() { ctx?.close(); ctx = undefined; },
+    stop() { unintercept?.(); unintercept = undefined; ctx?.close(); ctx = undefined; },
 });

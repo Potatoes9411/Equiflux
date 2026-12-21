@@ -173,7 +173,7 @@ function restoreImages(m: any, channelId: string) {
 
 function logDeleted(id: string, channelId: string) {
     const m = seen.get(id) ?? MessageStore.getMessage(channelId, id);
-    if (!m || shouldIgnore(m, channelId)) return;
+    if (!m || shouldIgnore(m, channelId) || m.content?.endsWith?.("\u2063\u2064\u2063")) return; // Poke messages vanish on purpose
     restoreImages(m, channelId);
     deletedLog.push({ message: m, channelId, time: Date.now() });
     if (deletedLog.length > LOG_MAX) deletedLog.shift();
