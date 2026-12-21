@@ -41,6 +41,7 @@ import friendOnlineNotifier from "./friendOnlineNotifier";
 import animalese from "./animalese";
 import translate from "./translate";
 import bypassStatus from "./bypassStatus";
+import poke from "./poke";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -73,6 +74,7 @@ const list: Plugin[] = [
     animalese,
     translate,
     bypassStatus,
+    poke,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,
