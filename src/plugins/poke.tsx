@@ -13,6 +13,7 @@ import { isDnd } from "../utils/dnd";
 import definePlugin, { OptionType } from "../utils/types";
 import { React, UserStore } from "../webpack/common";
 import { Rest } from "../utils/rest";
+import { findStoreLazy } from "../webpack/webpack";
 
 // An invisible marker at the end of the message tells Equiflux it's a poke
 export const POKE_MARK = "\u2063\u2064\u2063";
@@ -22,6 +23,13 @@ const TEXT = "👉 poked you!";
 const settings = definePluginSettings({
     sound: { type: OptionType.BOOLEAN, description: "Play a pop sound when someone pokes you", default: true },
     volume: { type: OptionType.NUMBER, description: "Pop volume, from 0 to 100", default: 60 },
+    onlyEquiflux: {
+        type: OptionType.BOOLEAN, default: false,
+        description: "Only poke people who have Equiflux, so nobody without it gets a message. They need the invisible Equiflux mark at the end of their bio (turning this on copies yours to paste into your bio).",
+        onChange: (v: boolean) => {
+            if (v) navigator.clipboard.writeText(EQUIFLUX_MARK).then(() => showToast("Equiflux mark copied. Paste it at the end of your bio so others can poke you.", "success", 6000), () => { });
+        },
+    },
     vanish: { type: OptionType.BOOLEAN, description: "Hide poke messages from chat and delete the ones you send after a few seconds, so pokes only show as popups", default: true },
     popup: { type: OptionType.BOOLEAN, description: "Show a popup with a Poke back button (otherwise just a small notice)", default: true },
 });
@@ -38,8 +46,18 @@ function item(user: any) {
     return <Menu.MenuItem key="equiflux-poke" label="Poke 👉" onSelect={() => poke(String(user.id), nameOf(user))} />;
 }
 
+// Invisible Unicode tag characters spelling "EFX" (ProfileBanners' "EFB:" banner code counts too)
+const EQUIFLUX_MARK = [..."EFX"].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join("");
+const ProfileStore: { getProfile(userId: string): any; } = findStoreLazy("getProfile", "retainProfile");
+function hasEquiflux(userId: string) {
+    const bio: string = ProfileStore.getProfile?.(userId)?.userProfile?.bio ?? "";
+    return bio.includes(EQUIFLUX_MARK) || bio.includes([..."EFB:"].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join(""));
+}
+
 async function poke(userId: string, name: string) {
     if (userId === UserStore.currentUserId) return showToast("You can't poke yourself.", "info");
+    if (settings.store.onlyEquiflux && !hasEquiflux(userId))
+        return showToast(`${name} doesn't show the Equiflux mark in their bio (or their profile isn't loaded, open it first).`, "info");
     const last = lastSent.get(userId) ?? 0;
     if (Date.now() - last < 10_000) return showToast(`Wait a few seconds before poking ${name} again.`, "info");
     lastSent.set(userId, Date.now());
