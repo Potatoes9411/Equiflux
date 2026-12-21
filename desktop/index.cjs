@@ -138,10 +138,12 @@ ipcMain.handle("equiflux:behindWindow", async e => {
     const b = win.getContentBounds();
     const disp = screen.getDisplayMatching(b);
     const sf = disp.scaleFactor || 1;
+    // On Windows, exclude Fluxer from capture instead of hiding it, so nothing on screen changes
+    const exclude = process.platform === "win32";
     const prev = win.getOpacity();
-    win.setOpacity(0);
+    if (exclude) win.setContentProtection(true); else win.setOpacity(0);
     try {
-        await new Promise(r => setTimeout(r, 90));
+        await new Promise(r => setTimeout(r, exclude ? 120 : 90));
         const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: Math.round(disp.size.width * sf), height: Math.round(disp.size.height * sf) } });
         const src = sources.find(s => s.display_id === String(disp.id)) ?? sources[0];
         if (!src) return null;
@@ -151,7 +153,7 @@ ipcMain.handle("equiflux:behindWindow", async e => {
         });
         return img.toDataURL();
     } finally {
-        win.setOpacity(prev || 1);
+        if (exclude) win.setContentProtection(false); else win.setOpacity(prev || 1);
     }
 });
 
