@@ -11,12 +11,7 @@ import { openModal } from "../components/Modal";
 import { isDnd } from "../utils/dnd";
 import definePlugin, { OptionType } from "../utils/types";
 import { React, UserStore } from "../webpack/common";
-import { findLazy } from "../webpack/webpack";
-
-// Fluxer's own REST client (the one it uses to open DMs), so requests carry the normal login
-const Rest: { post(url: string, opts?: { body?: any; }): Promise<{ body: any; }>; } = findLazy(m => m && typeof m === "object" && !(m instanceof Map)
-    && ["post", "get", "put", "patch", "delete", "dispatch"].every(k => typeof m[k] === "function")
-    && /dispatch\(/.test(String(m.post)));
+import { Rest } from "../utils/rest";
 
 // An invisible marker at the end of the message tells Equiflux it's a poke
 const MARK = "\u2063\u2064\u2063";

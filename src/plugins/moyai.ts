@@ -6,6 +6,7 @@
 
 import { definePluginSettings } from "../api/Settings";
 import { isDnd } from "../utils/dnd";
+import { Rest } from "../utils/rest";
 import definePlugin, { Devs, OptionType } from "../utils/types";
 import { SelectedChannelStore, UserStore } from "../webpack/common";
 
@@ -69,6 +70,16 @@ function allowed(channelId: string, userId?: string) {
     return !settings.store.onlyCurrentChannel || channelId === SelectedChannelStore.currentChannelId;
 }
 
+// Your own reactions are shown straight away and never come back from the gateway, so catch them as they're sent
+let origPut: any;
+function patchedPut(this: any, url: string, ...rest: any[]) {
+    try {
+        const m = /\/channels\/(\d+)\/messages\/\d+\/reactions\/([^/]+)\/@me/.exec(String(url));
+        if (m && decodeURIComponent(m[2]).startsWith(MOYAI) && allowed(m[1], UserStore.currentUserId)) play(1);
+    } catch { }
+    return origPut.call(this, url, ...rest);
+}
+
 export default definePlugin({
     name: "Moyai",
     description: "🗿 Plays a vine boom when someone sends or reacts with the moyai.",
@@ -92,6 +103,10 @@ export default definePlugin({
         },
     },
 
-    start() { void soundUrl().catch(() => { }); },
-    stop() { for (const p of sounds.values()) p.then(u => u.startsWith("blob:") && URL.revokeObjectURL(u), () => { }); sounds.clear(); },
+    start() {
+        void soundUrl().catch(() => { });
+        try { if (Rest?.put && Rest.put !== patchedPut) { origPut = Rest.put; Rest.put = patchedPut as any; } } catch (e) { console.warn("[Equiflux] Moyai couldn't watch your own reactions:", e); }
+    },
+    stop() {
+        if (origPut && Rest.put === (patchedPut as any)) Rest.put = origPut; for (const p of sounds.values()) p.then(u => u.startsWith("blob:") && URL.revokeObjectURL(u), () => { }); sounds.clear(); },
 });
