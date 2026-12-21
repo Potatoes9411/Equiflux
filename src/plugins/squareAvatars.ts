@@ -30,6 +30,13 @@ export default definePlugin({
             match: /"circle",\{fill:"white",cx:(\i)\/2,cy:\1\/2,r:\1\/2,/,
             replace: '"rect",{fill:"white",x:0,y:0,width:$1,height:$1,rx:$self.radius($1),ry:$self.radius($1),',
         },
+    }, {
+        // Shared avatar masks (chat, member list, popouts): 0..1 units, all starting with the same white circle
+        find: '"flx-mask-avatar-plain-16"',
+        replacement: {
+            match: /"circle",\{fill:"white",cx:"0\.5",cy:"0\.5",r:"0\.5"\}/g,
+            replace: '"rect",{fill:"white",x:"0",y:"0",width:"1",height:"1",rx:$self.radius(1),ry:$self.radius(1)}',
+        },
     }],
 
     radius(size: number) {

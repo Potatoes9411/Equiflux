@@ -140,19 +140,26 @@ function cacheImages(m: any) {
                 const [k, v] = imageCache.entries().next().value!;
                 URL.revokeObjectURL(v.blob); cacheBytes -= v.size; imageCache.delete(k);
             }
-        }, () => { }).finally(() => fetching.delete(url));
+        }, (e: any) => logger.warn(`Couldn't keep a copy of ${a.filename ?? url}:`, e?.message ?? e)).finally(() => fetching.delete(url));
     }
 }
 
 const pathOf = (u: string) => { try { return new URL(u).pathname; } catch { return u; } };
 /** Point images of a deleted message at our copies, in the log and on screen */
-function restoreImages(m: any) {
+function restoreImages(m: any, channelId: string) {
     const swaps: [string, string][] = [];
+    // Fluxer's own copy of the message, which the chat and the image viewer read from
+    let live: any;
+    try { live = MessageStore.getMessage(channelId, m.id); } catch { }
     for (const a of m?.attachments ?? []) {
         const c = imageCache.get(a.url);
         if (!c) continue;
         a.proxy_url = c.blob;
         swaps.push([pathOf(a.url), c.blob]);
+        for (const la of live?.attachments ?? []) {
+            if (la?.url !== a.url && la?.id !== a.id) continue;
+            try { la.url = c.blob; la.proxy_url = c.blob; la.proxyUrl = c.blob; } catch { }
+        }
     }
     if (!swaps.length) return;
     const fix = () => {
@@ -167,7 +174,7 @@ function restoreImages(m: any) {
 function logDeleted(id: string, channelId: string) {
     const m = seen.get(id) ?? MessageStore.getMessage(channelId, id);
     if (!m || shouldIgnore(m, channelId)) return;
-    restoreImages(m);
+    restoreImages(m, channelId);
     deletedLog.push({ message: m, channelId, time: Date.now() });
     if (deletedLog.length > LOG_MAX) deletedLog.shift();
 }

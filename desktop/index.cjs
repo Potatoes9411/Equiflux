@@ -107,8 +107,9 @@ ipcMain.handle("equiflux:fetchMedia", async (_e, url) => {
     if (u.protocol !== "https:" || !MEDIA_HOST.test(u.hostname)) throw new Error("Host not allowed");
     const res = await net.fetch(u.href);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const type = res.headers.get("content-type") || "";
-    if (!/^(image|video)\//.test(type)) throw new Error("Not an image");
+    let type = res.headers.get("content-type") || "";
+    if (/^(text|application\/(json|javascript|xml))/i.test(type)) throw new Error("Not an image");
+    if (!/^(image|video)\//.test(type)) type = "application/octet-stream";
     const buf = await res.arrayBuffer();
     if (buf.byteLength > 10 * 1024 * 1024) throw new Error("Too big");
     return { bytes: new Uint8Array(buf), type };
