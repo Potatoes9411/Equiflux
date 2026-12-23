@@ -101,7 +101,7 @@ ipcMain.handle("equiflux:fetchSound", async (_e, url) => {
 });
 
 // MessageLogger: keep a copy of images from Fluxer's own servers so they still show after the message is deleted
-const MEDIA_HOST = /(^|\.)(fluxer\.(app|com|media|gg)|fluxerusercontent\.com|fluxercdn\.com)$/i;
+const MEDIA_HOST = /(^|\.)(fluxer\.(app|com|media|gg)|fluxerusercontent\.com|fluxercdn\.com)$|^(i\.imgur\.com|files\.catbox\.moe)$/i;
 ipcMain.handle("equiflux:fetchMedia", async (_e, url) => {
     const u = new URL(String(url));
     if (u.protocol !== "https:" || !MEDIA_HOST.test(u.hostname)) throw new Error("Host not allowed");

@@ -51,7 +51,7 @@ const EQUIFLUX_MARK = [..."EFX"].map(c => String.fromCodePoint(0xE0000 + c.charC
 const ProfileStore: { getProfile(userId: string): any; } = findStoreLazy("getProfile", "retainProfile");
 function hasEquiflux(userId: string) {
     const bio: string = ProfileStore.getProfile?.(userId)?.userProfile?.bio ?? "";
-    return bio.includes(EQUIFLUX_MARK) || bio.includes([..."EFB:"].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join(""));
+    return bio.includes(EQUIFLUX_MARK) || bio.includes([..."EFB"].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join(""));
 }
 
 async function poke(userId: string, name: string) {

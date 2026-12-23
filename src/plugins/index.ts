@@ -44,6 +44,7 @@ import bypassStatus from "./bypassStatus";
 import poke from "./poke";
 import holo from "./holo";
 import profileBanners from "./profileBanners";
+import hideTimestamps from "./hideTimestamps";
 import unindent from "./unindent";
 import viewRaw from "./viewRaw";
 import messageEventsAPI from "./_api/messageEvents";
@@ -79,6 +80,7 @@ const list: Plugin[] = [
     poke,
     holo,
     profileBanners,
+    hideTimestamps,
     viewRaw,
     messageEventsAPI,
     equifluxSettings,

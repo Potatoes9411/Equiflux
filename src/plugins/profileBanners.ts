@@ -16,19 +16,27 @@ const ProfileStore: { getProfile(userId: string, guildId?: string): any; } = fin
 const enc = (s: string) => [...s].map(c => String.fromCodePoint(0xE0000 + c.charCodeAt(0))).join("");
 const dec = (s: string) => [...s].map(c => String.fromCharCode(c.codePointAt(0)! - 0xE0000)).join("");
 const TAG_RUN = /[\u{E0020}-\u{E007E}]+/u;
-const PREFIX = "EFB:";
-const HOST = /^https:\/\/([a-z0-9-]+\.)*(fluxer\.(app|com|media|gg)|fluxerusercontent\.com|fluxercdn\.com)\//i;
+// Short codes keep the bio small: "EFBi" + Imgur file, or "EFBc" + Catbox file (e.g. EFBiAbC123.gif)
+const PREFIX = "EFB";
+const HOSTS: Record<string, string> = { i: "https://i.imgur.com/", c: "https://files.catbox.moe/" };
+const FILE = /^[A-Za-z0-9_-]{3,40}\.(png|jpe?g|gif|webp)$/i;
+function shorten(url: string): string | null {
+    const m = /^https:\/\/(i\.imgur\.com|files\.catbox\.moe)\/([^/?#]+)/i.exec(url.trim());
+    if (!m || !FILE.test(m[2])) return null;
+    return (m[1].toLowerCase().startsWith("i.") ? "i" : "c") + m[2];
+}
 
 const settings = definePluginSettings({
     bannerUrl: {
         type: OptionType.STRING,
-        description: "Your banner: upload an image (or GIF) in any Fluxer chat, right-click it, copy its link and paste it here. A code is copied for you to paste at the very end of your bio.",
+        description: "Your banner: upload an image or GIF to imgur.com or catbox.moe, copy its direct link (i.imgur.com/... or files.catbox.moe/...) and paste it here. A short invisible code is copied for you to paste at the very end of your bio.",
         default: "",
         onChange: (v: string) => {
             const url = String(v ?? "").trim();
             if (!url) return;
-            if (!HOST.test(url)) { showToast("Banner link must be an image uploaded to Fluxer", "error"); return; }
-            navigator.clipboard.writeText(enc(PREFIX + url)).then(
+            const code = shorten(url);
+            if (!code) { showToast("Use a direct i.imgur.com or files.catbox.moe image link", "error"); return; }
+            navigator.clipboard.writeText(enc(PREFIX + code)).then(
                 () => showToast("Banner code copied. Paste it at the end of your bio and save.", "success", 6000),
                 () => showToast("Couldn't copy the banner code", "error"));
         },
@@ -41,8 +49,8 @@ function bannerFor(userId: string): string | null {
     if (!run) return null;
     const text = dec(run);
     if (!text.startsWith(PREFIX)) return null;
-    const url = text.slice(PREFIX.length);
-    return HOST.test(url) ? url : null;
+    const code = text.slice(PREFIX.length), host = HOSTS[code[0]], file = code.slice(1);
+    return host && FILE.test(file) ? host + file : null;
 }
 
 /** Find the user a profile element belongs to by walking up React's tree */

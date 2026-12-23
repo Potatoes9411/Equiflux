@@ -19,6 +19,8 @@ const BTN = `${M("Button.module__button")}:not(${M("Button.module__square")}):no
 const options = [
     { id: "accent", label: "Accent colour", type: "color", default: "#6D5DF6" },
     { id: "edge", label: "Edge colour (borders)", type: "color", default: "#3A1424" },
+    { id: "link", label: "Link colour", type: "color", default: "#A5B4FC" },
+    { id: "mention", label: "Ping and channel mention colour", type: "color", default: "#8B7CFF" },
     { id: "glass", label: "Glass style", type: "select", default: "liquid", choices: [
         { value: "liquid", label: "Liquid glass (bright rims and sheen)" },
         { value: "frosted", label: "Frosted glass (milky, blurred sky)" },
@@ -85,7 +87,14 @@ function css(o: Record<string, any>) {
     --brand-primary: ${o.accent} !important;
     --text-primary: #EDEDF0 !important; --text-chat: #E4E4E8 !important;
     --text-secondary: #A7A7B0 !important; --text-tertiary: #7A7A84 !important;
-    --text-link: ${rgba(A, 1)} !important;
+    --text-link: ${o.link ?? "#A5B4FC"} !important;
+    --markup-mention-text: ${o.mention ?? "#8B7CFF"} !important;
+    --markup-mention-fill: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.18)} !important;
+    --markup-mention-border: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.4)} !important;
+    --mention-color: ${o.mention ?? "#8B7CFF"} !important;
+    --message-mention-color: ${o.mention ?? "#8B7CFF"} !important;
+    --message-mention-bg: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.1)} !important;
+    --message-mention-bg-hover: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.16)} !important;
     --background-primary: ${g.pane(op * 0.3)} !important;
     --background-secondary: ${g.pane(op * 0.5)} !important;
     --background-secondary-alt: #050507 !important;
@@ -158,7 +167,9 @@ ${M("SettingsModalLayout.module__container")}, ${M("Modal.module__root")} { back
 ${M("Modal.module__surface")} { background: linear-gradient(135deg, #0C0C10, #030305) !important; border-radius: ${rad + 8}px !important; box-shadow: 0 26px 70px rgba(0,0,0,.8), inset 0 1px 0 ${W(0.16)} !important; }
 ${M("ContextMenu.module__item")} { border-radius: ${Math.max(4, rad - 4)}px !important; }
 ${M("ContextMenu.module__item")}:hover { background: ${rgba(A, 0.2)} !important; }
-${M("Message.module__messageMentioned")} { background: ${rgba(A, 0.1)} !important; box-shadow: inset 2px 0 0 ${o.accent} !important; }
+${M("Message.module__messageMentioned")} { background: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.1)} !important; box-shadow: inset 2px 0 0 ${o.mention ?? "#8B7CFF"} !important; }
+${M("Markup.module__mention")} { color: ${o.mention ?? "#8B7CFF"} !important; background: ${rgba(rgb(o.mention ?? "#8B7CFF"), 0.18)} !important; }
+a:not([class*="Button"]) { color: ${o.link ?? "#A5B4FC"}; }
 ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 ::-webkit-scrollbar-thumb { background: ${rgba(A, 0.45)} !important; border-radius: 8px !important; }
 ::-webkit-scrollbar-thumb:hover { background: ${rgba(A, 0.85)} !important; }
